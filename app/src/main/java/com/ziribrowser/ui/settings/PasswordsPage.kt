@@ -128,6 +128,13 @@ fun PasswordsPage(container: AppContainer, onBack: () -> Unit) {
                     subtitle = stringResource(R.string.pw_unlock_button), onClick = { asked++ },
                 )
             }
+            // If the phone can't ask right now, the person must still be able to reach the switch that turns the requirement off.
+            if (!Authenticator.available(context)) {
+                Text(stringResource(R.string.pw_unlock_unavailable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                if (Authenticator.lastingUnavailable(context)) SettingsCard {
+                    ToggleRow(stringResource(R.string.pw_unlock_title), stringResource(R.string.pw_unlock_sub), needUnlock, Icons.Rounded.Lock) { scope.launch { s.setPasswordsUnlock(it) } }
+                }
+            }
             return@SettingsPageScaffold
         }
 
@@ -289,6 +296,7 @@ private fun Field(label: String, value: String) {
 private fun EditDialog(existing: CredentialEntity?, container: AppContainer, onDismiss: () -> Unit) {
     val store = container.passwords
     val scope = rememberCoroutineScope()
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     var site by remember { mutableStateOf(existing?.origin.orEmpty()) }
     var user by remember { mutableStateOf(existing?.username.orEmpty()) }
     var pass by remember { mutableStateOf(existing?.let { store.reveal(it) }.orEmpty()) }
@@ -313,7 +321,11 @@ private fun EditDialog(existing: CredentialEntity?, container: AppContainer, onD
         },
         confirmButton = {
             Button({
-                scope.launch { if (existing != null) store.update(existing.id, user, pass) else store.add(origin!!, user, pass) }
+                scope.launch {
+                    // A database or key problem must not take the app down; say so instead.
+                    runCatching { if (existing != null) store.update(existing.id, user, pass) else store.add(origin!!, user, pass) }
+                        .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it else android.widget.Toast.makeText(appContext, R.string.failed, android.widget.Toast.LENGTH_SHORT).show() }
+                }
                 onDismiss()
             }, enabled = valid) { Text(stringResource(R.string.save)) }
         },

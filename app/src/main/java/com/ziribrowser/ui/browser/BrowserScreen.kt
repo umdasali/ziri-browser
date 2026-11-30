@@ -74,6 +74,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
@@ -251,27 +252,35 @@ fun BrowserScreen(container: AppContainer, onClose: () -> Unit, onNavigate: (Str
             } else if (tab.url.isNotEmpty() && tab.sslProblem == null) {
                 key(tab.id, tab.webViewEpoch) {
                     val pullEnabled by container.settings.pullToRefresh.collectAsStateWithLifecycle(true)
-                    // The spinner is shown only for the moment of the pull; the page's own progress bar takes over once it reloads.
-                    var pulling by remember { mutableStateOf(false) }
-                    // The spinner follows the page's own load: it ends when the reload ends (or after a safety limit if it never starts).
-                    var sawLoading by remember { mutableStateOf(false) }
-                    androidx.compose.runtime.LaunchedEffect(tab.loading, pulling) {
-                        if (!pulling) { sawLoading = false; return@LaunchedEffect }
-                        if (tab.loading) sawLoading = true else if (sawLoading) pulling = false
-                    }
-                    androidx.compose.runtime.LaunchedEffect(pulling) { if (pulling) { kotlinx.coroutines.delay(8000); pulling = false } }
-                    val web: @Composable () -> Unit = {
-                        AndroidView(
-                            factory = { ctx -> tabsMgr.attach(tab.id, ctx) ?: android.view.View(ctx) },
-                            modifier = Modifier.fillMaxSize(),
-                            onRelease = { tabsMgr.detach(tab.id) },
-                        )
-                    }
-                    if (pullEnabled) androidx.compose.material3.pulltorefresh.PullToRefreshBox(
-                        isRefreshing = pulling,
-                        onRefresh = { if (!tab.loading) { pulling = true; tabsMgr.reload(tab.id) } },
+                    val accent = MaterialTheme.colorScheme.primary.toArgb()
+                    val loadingNow by androidx.compose.runtime.rememberUpdatedState(tab.loading)
+                    AndroidView(
+                        factory = { ctx ->
+                            val wv = tabsMgr.attach(tab.id, ctx)
+                            if (wv == null) android.view.View(ctx) else androidx.swiperefreshlayout.widget.SwipeRefreshLayout(ctx).apply {
+                                addView(wv)
+                                setColorSchemeColors(accent)
+                                // Only when the page itself is at the very top; otherwise the drag scrolls the page as usual.
+                                setOnChildScrollUpCallback { _, _ -> wv.scrollY > 0 }
+                                setOnRefreshListener {
+                                    if (loadingNow) isRefreshing = false else {
+                                        tabsMgr.reload(tab.id)
+                                        postDelayed({ isRefreshing = false }, 8000) // safety: never spin forever
+                                    }
+                                }
+                            }
+                        },
                         modifier = Modifier.fillMaxSize(),
-                    ) { web() } else web()
+                        update = { v ->
+                            (v as? androidx.swiperefreshlayout.widget.SwipeRefreshLayout)?.let { r ->
+                                r.isEnabled = pullEnabled
+                                r.setColorSchemeColors(accent)
+                                // The spinner ends when the reload it started ends.
+                                if (loadingNow) r.tag = true else if (r.tag == true && r.isRefreshing) { r.isRefreshing = false; r.tag = null }
+                            }
+                        },
+                        onRelease = { tabsMgr.detach(tab.id) },
+                    )
                 }
             } else {
                 Text(stringResource(R.string.enter_a_search_or_address_above), color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -486,7 +495,7 @@ DownloadStrip(container) { onNavigate("downloads") }
 
         // ---- reader view, on top of everything else in the browser -------------------------------------------
         reader?.let { art ->
-            ReaderView(container, art, tab.isPrivate, onClose = { reader = null }, onOpenLink = { url -> reader = null; tabsMgr.navigate(tab.id, url) })
+            ReaderView(container, art, tab.isPrivate, onClose = { reader = null }, onOpenLink = { url -> reader = null; tabsMgr.navigate(tab.id, url) }, isTor = tab.isTor)
         }
 
         // ---- fullscreen video, above everything --------------------------------------------------------------
@@ -506,7 +515,7 @@ DownloadStrip(container) { onNavigate("downloads") }
                     container.requestDownload(
                         DownloadRequest(
                             url = link, referer = tab.url, isPrivate = tab.isPrivate,
-                            cookie = PrivateProfile.cookieFor(link, tab.isPrivate, tab.isTor),
+                            cookie = PrivateProfile.cookieFor(link, tab.isPrivate, tab.isTor), viaTor = tab.isTor,
                             userAgent = android.webkit.WebSettings.getDefaultUserAgent(context),
                         ),
                     )
@@ -740,7 +749,7 @@ private fun PageFilesDialog(container: AppContainer, files: List<String>, pageUr
                 scope.launch {
                     var started = 0
                     chosen.forEach { u ->
-                        val r = container.downloads.enqueue(DownloadRequest(url = u, referer = pageUrl, cookie = PrivateProfile.cookieFor(u, isPrivate, isTor), userAgent = android.webkit.WebSettings.getDefaultUserAgent(context), isPrivate = isPrivate))
+                        val r = container.downloads.enqueue(DownloadRequest(url = u, referer = pageUrl, cookie = PrivateProfile.cookieFor(u, isPrivate, isTor), viaTor = isTor, userAgent = android.webkit.WebSettings.getDefaultUserAgent(context), isPrivate = isPrivate))
                         if (r is com.ziribrowser.download.EnqueueResult.Started) started++
                     }
                     Toast.makeText(context, if (started > 0) ziriString(R.string.saving_files, started) else ziriString(R.string.nothing_new_to_save), Toast.LENGTH_SHORT).show()

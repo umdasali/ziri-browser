@@ -22,6 +22,8 @@ object PrivateProfile {
     /** Must be called before the WebView loads anything. Returns true if the tab is truly isolated. */
     fun apply(webView: WebView, tor: Boolean = false): Boolean {
         if (!isSupported) return false
+        // A wipe that failed because the old WebView still held the profile: finish it before a new session starts on top of old data.
+        if (name(tor) in pending && runCatching { ProfileStore.getInstance().deleteProfile(name(tor)) }.isSuccess) pending.remove(name(tor))
         return runCatching {
             ProfileStore.getInstance().getOrCreateProfile(name(tor))
             WebViewCompat.setProfile(webView, name(tor))
@@ -34,6 +36,8 @@ object PrivateProfile {
             // Never fall back to the normal jar: that would send your signed-in cookie from a private tab.
             return runCatching { ProfileStore.getInstance().getProfile(name(isTor))?.cookieManager?.getCookie(url) }.getOrNull().orEmpty()
         }
+        // A private tab on an engine without profiles must not borrow the normal cookie jar (it holds the signed-in cookies).
+        if (isPrivate) return ""
         return CookieManager.getInstance().getCookie(url).orEmpty()
     }
 
@@ -43,10 +47,16 @@ object PrivateProfile {
      */
     fun clear(tor: Boolean? = null) {
         if (!isSupported) return
-        listOfNotNull(if (tor != true) NAME else null, if (tor != false) TOR_NAME else null).forEach { n ->
-            if (runCatching { ProfileStore.getInstance().deleteProfile(n) }.isFailure) {
-                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching { ProfileStore.getInstance().deleteProfile(n) } }, 1500)
-            }
-        }
+        listOfNotNull(if (tor != true) NAME else null, if (tor != false) TOR_NAME else null).forEach { n -> wipe(n, 0) }
+    }
+
+    /** Profiles whose wipe has not succeeded yet; a new private tab finishes the job before it starts. */
+    private val pending: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
+
+    private fun wipe(n: String, attempt: Int) {
+        if (runCatching { ProfileStore.getInstance().deleteProfile(n) }.isSuccess) { pending.remove(n); return }
+        pending += n
+        // Still in use (the closed tab's WebView is going away): try again a little later, a few times.
+        if (attempt < 5) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ if (n in pending) wipe(n, attempt + 1) }, 1500L * (attempt + 1))
     }
 }

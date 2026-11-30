@@ -4,6 +4,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.Headers
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -17,6 +18,7 @@ import kotlin.coroutines.resumeWithException
 /** Network side of HLS downloads: reads playlists and fetches (and decrypts) segments. */
 object HlsDownloader {
     private const val MAX_PLAYLIST_BYTES = 4L * 1024 * 1024
+    private const val MAX_KEY_BYTES = 1024L
 
     /** Reads the playlist at [url] (choosing the best stream if it is a master playlist) and returns the segments to fetch. */
     suspend fun prepare(client: OkHttpClient, url: String, headers: Headers): HlsPlan {
@@ -24,7 +26,7 @@ object HlsDownloader {
         var playlistUrl = url
         if (HlsParser.isMaster(text)) {
             playlistUrl = HlsParser.bestVariant(text, url)
-            text = fetchText(client, playlistUrl, headers)
+            text = fetchText(client, playlistUrl, headersFor(playlistUrl, headers, url))
         }
         return HlsParser.parseMedia(text, playlistUrl)
     }
@@ -34,10 +36,21 @@ object HlsDownloader {
             if (!resp.isSuccessful) throw HlsException("The video's playlist couldn't be loaded (HTTP ${resp.code}).")
             val body = resp.body
             if (body.contentLength() > MAX_PLAYLIST_BYTES) throw HlsException("This playlist is too large.")
-            body.string()
+            // A chunked answer has no declared length: read at most the limit (+1 to notice an overrun) instead of everything.
+            val src = body.source()
+            src.request(MAX_PLAYLIST_BYTES + 1)
+            if (src.buffer.size > MAX_PLAYLIST_BYTES) throw HlsException("This playlist is too large.")
+            src.readString(Charsets.UTF_8)
         }
 
-    private const val MAX_SEGMENT = 48L * 1024 * 1024
+    /** The headers for a request to [url] that was named by a playlist at [origin]: the login cookie only goes to the same site. */
+    fun headersFor(url: String, headers: Headers, origin: String): Headers {
+        val a = url.toHttpUrlOrNull()?.host ?: return headers.newBuilder().removeAll("Cookie").build()
+        val b = origin.toHttpUrlOrNull()?.host
+        return if (b != null && sameSite(a, b)) headers else headers.newBuilder().removeAll("Cookie").build()
+    }
+
+    private const val MAX_SEGMENT = 64L * 1024 * 1024 // far above real segments (a few MB), still a limit: four are held in memory at once, twice while decrypting
 
     /** Downloads one segment, decrypting it if the playlist says it is AES-128 encrypted. */
     suspend fun fetchSegment(client: OkHttpClient, seg: HlsSegment, headers: Headers, keys: MutableMap<String, ByteArray>): ByteArray {
@@ -51,13 +64,17 @@ object HlsDownloader {
         }
         val key = seg.key ?: return bytes
         val keyBytes = synchronized(keys) { keys[key.keyUrl] }
-            ?: client.newCall(Request.Builder().url(key.keyUrl).headers(headers).build()).await().use { resp ->
+            ?: client.newCall(Request.Builder().url(key.keyUrl).headers(headersFor(key.keyUrl, headers, seg.url)).build()).await().use { resp ->
                 if (!resp.isSuccessful) throw HlsException("The video's decryption key couldn't be loaded.")
-                resp.body.bytes().also { synchronized(keys) { keys[key.keyUrl] = it } }
+                val ks = resp.body.source()
+                ks.request(MAX_KEY_BYTES + 1)
+                if (ks.buffer.size > MAX_KEY_BYTES) throw HlsException("The video's decryption key couldn't be loaded.") // a key is 16 bytes
+                ks.readByteArray().also { synchronized(keys) { keys[key.keyUrl] = it } }
             }
         val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
         cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(keyBytes, "AES"), IvParameterSpec(key.iv ?: HlsParser.sequenceIv(seg.sequence)))
-        return cipher.doFinal(bytes)
+        // Running out of memory on a huge segment is a failed segment, not a crash of the whole app.
+        return try { cipher.doFinal(bytes) } catch (e: OutOfMemoryError) { throw IOException("A video segment is too large to process.") }
     }
 }
 

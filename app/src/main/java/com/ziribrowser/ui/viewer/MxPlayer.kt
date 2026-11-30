@@ -158,6 +158,7 @@ fun MxPlayer(
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
+    val scope = rememberCoroutineScope()
     val holder = container.players
     var error by remember(queue) { mutableStateOf<String?>(null) }
     // Changing the decoder rebuilds the player; the generation makes this screen pick up the new one instead of the released one.
@@ -210,7 +211,7 @@ fun MxPlayer(
     var duration by remember { mutableLongStateOf(0L) }
     var buffered by remember { mutableLongStateOf(0L) }
     var scrub by remember { mutableStateOf<Float?>(null) }
-    var speed by remember { mutableFloatStateOf(1f) }
+    var speed by remember(player) { mutableFloatStateOf(player.playbackParameters.speed) } // follows the real player (a new one after a decoder switch, or one kept in the background)
     var resize by remember { mutableIntStateOf(0) }
     var landscape by remember { mutableStateOf<Boolean?>(null) }
     var hud by remember { mutableStateOf<String?>(null) }
@@ -289,17 +290,20 @@ fun MxPlayer(
     // ---- subtitle file picker --------------------------------------------------------------------
     val pickSubtitle = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
         if (picked != null) {
-            val sub = subtitleConfig(context, picked, default = true)
-            val at = player.currentPosition
-            val idx = player.currentMediaItemIndex
-            val item = player.currentMediaItem?.buildUpon()?.setSubtitleConfigurations(listOf(sub))?.build()
-            if (item != null) {
-                player.replaceMediaItem(idx, item)
-                player.seekTo(idx, at)
-                player.play()
-                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).build()
-            }
             trackDialog = false
+            scope.launch {
+                // Reading the file's name and first bytes can be slow for a cloud or USB provider: not on the main thread.
+                val sub = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { subtitleConfig(context, picked, default = true, deep = true) }
+                val at = player.currentPosition
+                val idx = player.currentMediaItemIndex
+                val item = player.currentMediaItem?.buildUpon()?.setSubtitleConfigurations(listOf(sub))?.build()
+                if (item != null) {
+                    player.replaceMediaItem(idx, item)
+                    player.seekTo(idx, at)
+                    player.play()
+                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).build()
+                }
+            }
         }
     }
 
@@ -346,8 +350,8 @@ fun MxPlayer(
                             // Hold to play at 2x; let go to go back to the chosen speed.
                             if (!locked && kotlinx.coroutines.withTimeoutOrNull(450) { tryAwaitRelease() } == null) {
                                 player.setPlaybackSpeed(2f); hud = "2x speed"
-                                tryAwaitRelease()
-                                player.setPlaybackSpeed(speed); hud = null
+                                // Always back to the chosen speed, even if this gesture is cancelled part-way (the lock toggles, the screen turns).
+                                try { tryAwaitRelease() } finally { player.setPlaybackSpeed(speed); hud = null }
                             }
                         },
                         onTap = { if (shownOnPress) shownOnPress = false else if (controlsVisible) controlsVisible = false else lastTouch = System.currentTimeMillis() },
@@ -391,7 +395,9 @@ fun MxPlayer(
                     var seekTarget = 0L
                     var total = androidx.compose.ui.geometry.Offset.Zero
                     detectDragGestures(
-                        onDragStart = { o -> mode = 0; startX = o.x; total = androidx.compose.ui.geometry.Offset.Zero; seekStart = player.currentPosition; seekTarget = seekStart },
+                        onDragStart = { o ->
+                            volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) // hardware keys may have moved it
+                            mode = 0; startX = o.x; total = androidx.compose.ui.geometry.Offset.Zero; seekStart = player.currentPosition; seekTarget = seekStart },
                         onDragEnd = { if (mode == 1) player.seekTo(seekTarget); mode = 0 },
                         onDragCancel = { mode = 0 },
                     ) { change, drag ->

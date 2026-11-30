@@ -79,8 +79,9 @@ object FileUtils {
     }
 
     /** Makes a server- or user-supplied name safe as a single path segment (no traversal, no control chars). */
-    fun sanitizeFilename(raw: String, fallback: String = "download"): String {
-        var n = runCatching { java.net.URLDecoder.decode(raw.replace("+", "%2B"), "UTF-8") }.getOrDefault(raw)
+    fun sanitizeFilename(raw: String, fallback: String = "download", urlEncoded: Boolean = true): String {
+        // A name taken from an address may be percent-encoded; a name the person typed (or a page title) is taken as it is ("50%20off" stays).
+        var n = if (urlEncoded) runCatching { java.net.URLDecoder.decode(raw.replace("+", "%2B"), "UTF-8") }.getOrDefault(raw) else raw
         n = n.replace(Regex("[\\u0000-\\u001f\\u007f]"), "")
             .replace(Regex("[\\\\/:*?\"<>|]"), "_")
             .replace(Regex("\\.{2,}"), ".")
@@ -109,6 +110,14 @@ object FileUtils {
             i += Character.charCount(cp)
         }
         return s.substring(0, i)
+    }
+
+    /** A short, readable file type for a list row: "MP4", "PDF", "DAT" (the extension), else the part of the type after the slash; never "application/octet-stream". */
+    fun typeLabel(name: String, mime: String): String {
+        val ext = extOf(name)
+        if (ext.isNotEmpty() && ext.length <= 5) return ext.uppercase(Locale.ROOT)
+        val sub = mime.substringAfter('/', "").substringBefore(';').removePrefix("x-")
+        return if (sub.isEmpty() || sub == "octet-stream") "" else sub.uppercase(Locale.ROOT)
     }
 
     fun formatBytes(n: Long): String {

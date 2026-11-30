@@ -90,7 +90,7 @@ fun HistoryScreen(container: AppContainer, onBack: () -> Unit, onOpenBrowser: ()
                 Column {
                     TextButton({ clearing = false; scope.launch { dao.clearSince(System.currentTimeMillis() - HOUR) } }) { Text(stringResource(R.string.last_hour)) }
                     TextButton({ clearing = false; scope.launch { dao.clearSince(System.currentTimeMillis() - 24 * HOUR) } }) { Text(stringResource(R.string.last_24_hours)) }
-                    TextButton({ clearing = false; scope.launch { dao.clearAll() } }) { Text(stringResource(R.string.all_time)) }
+                    TextButton({ clearing = false; scope.launch { dao.clearAll(); container.settings.clearVideoPositions() } }) { Text(stringResource(R.string.all_time)) }
                 }
             },
             dismissButton = { TextButton({ clearing = false }) { Text(stringResource(R.string.cancel)) } },

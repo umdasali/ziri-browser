@@ -104,7 +104,7 @@ class SiteMetaRepository(context: Context, private val http: OkHttpClient) {
     suspend fun preview(url: String): PagePreview? = withContext(Dispatchers.IO) {
         try {
             val req = Request.Builder().url(url).header("User-Agent", UA).header("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5").build()
-            http.newCall(req).execute().use { r ->
+            iconClient.newCall(req).execute().use { r -> // same guard as icons: a page may redirect to a LAN or local address
                 if (!r.isSuccessful) return@withContext null
                 val ct = r.header("Content-Type").orEmpty()
                 if (ct.isNotEmpty() && !ct.contains("html", true) && !ct.contains("xml", true)) return@withContext null
@@ -121,7 +121,7 @@ class SiteMetaRepository(context: Context, private val http: OkHttpClient) {
         val host = key(url)
         // Icons are fetched from the site's front door only, and never for plain-http or LAN addresses: asking for the exact link a person bookmarked
         // could trigger a one-time or logout link, and pokes at devices on the home network.
-        if (!enabled || host.isEmpty() || !url.startsWith("https://", ignoreCase = true) || com.ziribrowser.browser.UrlUtils.isLocalHost(host) || File(dir, "$host.png").exists()) return
+        if (!enabled || host.isEmpty() || !com.ziribrowser.browser.UrlUtils.isHttp(url) || com.ziribrowser.browser.UrlUtils.isLocalHost(host) || File(dir, "$host.png").exists()) return
         val last = attempted[host]
         if (last != null && System.currentTimeMillis() - last < RETRY_MS) return
         attempted[host] = System.currentTimeMillis()
@@ -151,9 +151,21 @@ class SiteMetaRepository(context: Context, private val http: OkHttpClient) {
         memory.get(h) ?: File(dir, "$h.png").takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path) }?.also { memory.put(h, it) }
     }
 
+    /**
+     * A page chooses its own icon address, so it must not be able to aim this app at a device on the home network or at this phone:
+     * every hop (including redirects) to a local or LAN host is refused before the request goes out.
+     */
+    private val iconClient by lazy {
+        http.newBuilder().addNetworkInterceptor { chain ->
+            val h = chain.request().url.host
+            if (com.ziribrowser.browser.UrlUtils.isLocalHost(h)) throw java.io.IOException("Local addresses are not used for icons")
+            chain.proceed(chain.request())
+        }.build()
+    }
+
     private fun downloadIcon(url: String): Bitmap? = try {
         if (url.substringBefore('?').endsWith(".svg", true)) null
-        else http.newCall(Request.Builder().url(url).header("User-Agent", UA).build()).execute().use { r ->
+        else iconClient.newCall(Request.Builder().url(url).header("User-Agent", UA).build()).execute().use { r ->
             if (!r.isSuccessful) return null
             val src = r.body.source()
             src.request(MAX_ICON)

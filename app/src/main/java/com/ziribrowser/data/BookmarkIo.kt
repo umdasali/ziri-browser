@@ -26,14 +26,18 @@ object BookmarkIo {
         "<DT><A HREF=\"${escape(b.url)}\" ADD_DATE=\"${b.createdAt / 1000}\">${escape(b.title.ifEmpty { b.url })}</A>"
 
     private val tokenRegex = Regex(
-        // Bounded lengths: an untrusted file of unclosed tags made the unbounded version re-scan to the end for every one (quadratic time).
-        "<H3[^>]{0,500}>(.{0,500}?)</H3>|<A\\s[^>]{0,3000}?HREF\\s*=\\s*(?:\"([^\"]{0,4000})\"|'([^']{0,4000})')[^>]{0,3000}>(.{0,1000}?)</A>|</DL>",
+        // Bounded so an untrusted file of unclosed tags can't force a quadratic scan, but generous: Chrome and Firefox put the whole favicon
+        // (ICON="data:image/png;base64,…") inside the link tag, which is easily tens of kilobytes.
+        "<H3[^>]{0,500}>(.{0,500}?)</H3>|<A\\s[^>]{0,60000}?HREF\\s*=\\s*(?:\"([^\"]{0,4000})\"|'([^']{0,4000})')[^>]{0,60000}>(.{0,1000}?)</A>|</DL>",
         setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
     )
+
+    private val addDate = Regex("ADD_DATE\\s*=\\s*[\"']?(\\d{1,12})", RegexOption.IGNORE_CASE)
 
     /** Reads bookmarks from a Netscape-format file. Only http(s) links are kept; folders are flattened to one level. */
     fun parseHtml(html: String): List<BookmarkEntity> {
         val result = ArrayList<BookmarkEntity>()
+        val now = System.currentTimeMillis()
         val folders = ArrayList<String>()
         var pendingFolder: String? = null
         for (m in tokenRegex.findAll(html)) {
@@ -45,7 +49,10 @@ object BookmarkIo {
                     val url = unescape(m.groupValues[2].ifEmpty { m.groupValues[3] }).trim()
                     if (url.startsWith("http://", true) || url.startsWith("https://", true)) {
                         val title = unescape(m.groupValues[4].replace(Regex("<[^>]*>"), "")).trim()
-                        result += BookmarkEntity(title = title.ifEmpty { url }, url = url, folder = folders.lastOrNull().orEmpty())
+                        // Keep the date the file records. Without one, give each link a slightly older time than the one before it,
+                        // so a list that is sorted newest-first still shows the file's own order.
+                        val added = addDate.find(text)?.groupValues?.get(1)?.toLongOrNull()?.takeIf { it in 1..4_102_444_800L }?.times(1000)
+                        result += BookmarkEntity(title = title.ifEmpty { url }, url = url, folder = folders.lastOrNull().orEmpty(), createdAt = added ?: (now - result.size))
                     }
                 }
             }

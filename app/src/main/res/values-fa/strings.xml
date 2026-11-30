@@ -661,4 +661,10 @@
     <string name="tabs_open_count">%d باز</string>
     <string name="n_downloading">%d در حال دانلود</string>
     <string name="could_harm_device">%s ممکن است به دستگاه شما آسیب بزند. فقط فایل‌های منابع مطمئن را باز کنید.</string>
+    <string name="pw_unlock_unavailable">اثر انگشت، چهره یا قفل صفحه اکنون در دسترس نیست، بنابراین Ziri نمی‌تواند بپرسد. دوباره تلاش کنید یا «ابتدا قفل را باز کن» را در تنظیمات گذرواژه‌ها خاموش کنید.</string>
+    <string name="clear_unfinished_text">دانلودهای ناموفق یا متوقف‌شده: %1$d. آن‌ها و فایل‌های ناقصشان حذف می‌شوند.</string>
+    <string name="storage_free">%1$s آزاد</string>
+    <string name="size_from_host">%1$s از %2$s</string>
+    <string name="from_host">از %1$s</string>
+    <string name="already_in_downloads_named">%1$s از قبل در دانلودهای شماست.</string>
 </resources>

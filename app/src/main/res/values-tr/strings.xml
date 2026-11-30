@@ -661,4 +661,10 @@
     <string name="tabs_open_count">%d açık</string>
     <string name="n_downloading">%d indiriliyor</string>
     <string name="could_harm_device">%s cihazınıza zarar verebilir. Yalnızca güvendiğiniz kaynaklardan gelen dosyaları açın.</string>
+    <string name="pw_unlock_unavailable">Parmak izi, yüz veya ekran kilidi şu anda kullanılamıyor, bu yüzden Ziri soramıyor. Tekrar deneyin ya da şifre ayarlarında "Önce kilidi aç" seçeneğini kapatın.</string>
+    <string name="clear_unfinished_text">Başarısız veya duraklatılmış indirmeler: %1$d. Bunlar ve kısmi dosyaları kaldırılacak.</string>
+    <string name="storage_free">%1$s boş</string>
+    <string name="size_from_host">%2$s adresinden %1$s</string>
+    <string name="from_host">%1$s adresinden</string>
+    <string name="already_in_downloads_named">%1$s zaten indirmelerinizde.</string>
 </resources>

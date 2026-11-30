@@ -658,4 +658,10 @@
     <string name="tabs_open_count">%d terbuka</string>
     <string name="n_downloading">%d sedang diunduh</string>
     <string name="could_harm_device">%s dapat membahayakan perangkat Anda. Buka hanya file dari sumber tepercaya.</string>
+    <string name="pw_unlock_unavailable">Sidik jari, wajah, atau kunci layar tidak tersedia saat ini, sehingga Ziri tidak bisa meminta. Coba lagi, atau matikan "Minta buka kunci dulu" di pengaturan sandi.</string>
+    <string name="clear_unfinished_text">Unduhan gagal atau dijeda: %1$d. Unduhan ini dan file parsialnya akan dihapus.</string>
+    <string name="storage_free">%1$s kosong</string>
+    <string name="size_from_host">%1$s dari %2$s</string>
+    <string name="from_host">Dari %1$s</string>
+    <string name="already_in_downloads_named">%1$s sudah ada di unduhan Anda.</string>
 </resources>

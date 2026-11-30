@@ -296,12 +296,14 @@ class PlayerHolder(private val app: Application, private val container: AppConta
     companion object { const val END_OF_VIDEO = -1 }
 }
 
+private val LOCAL_PROVIDERS = setOf("media", "downloads", "com.android.externalstorage.documents", "com.android.providers.downloads.documents", "com.android.providers.media.documents")
+
 /**
  * The subtitle format Exo needs. Picked and downloaded files arrive as content:// addresses with no ".vtt" in them, so the real file name is
  * asked for, and if even that says nothing the first bytes decide (a wrong guess means no captions at all, with no error).
  */
 @UnstableApi
-fun subtitleMime(context: android.content.Context, uri: Uri): String {
+fun subtitleMime(context: android.content.Context, uri: Uri, deep: Boolean = false): String {
     fun byName(n: String) = when {
         n.endsWith(".vtt") -> androidx.media3.common.MimeTypes.TEXT_VTT
         n.endsWith(".ass") || n.endsWith(".ssa") -> androidx.media3.common.MimeTypes.TEXT_SSA
@@ -310,11 +312,15 @@ fun subtitleMime(context: android.content.Context, uri: Uri): String {
         else -> null
     }
     byName((uri.lastPathSegment ?: uri.toString()).lowercase())?.let { return it }
-    if (uri.scheme == "content") {
+    // On the main thread (deep = false) only providers that read from this phone's own storage are asked (MediaStore, the Downloads and
+    // internal-storage documents providers): they are quick. Others (cloud, USB) can be slow, so those are only consulted from the picker,
+    // which calls this off the main thread with deep = true.
+    if (uri.scheme == "content" && (deep || uri.authority in LOCAL_PROVIDERS)) {
         runCatching {
             context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
         }.getOrNull()?.lowercase()?.let { n -> byName(n)?.let { return it } }
     }
+    if (!deep) return androidx.media3.common.MimeTypes.APPLICATION_SUBRIP
     val head = runCatching { context.contentResolver.openInputStream(uri)?.use { ByteArray(64).let { buf -> String(buf, 0, maxOf(it.read(buf), 0), Charsets.UTF_8) } }?.trimStart('\uFEFF', ' ', '\n', '\r') }.getOrNull().orEmpty()
     return when {
         head.startsWith("WEBVTT") -> androidx.media3.common.MimeTypes.TEXT_VTT
@@ -325,5 +331,5 @@ fun subtitleMime(context: android.content.Context, uri: Uri): String {
 }
 
 @UnstableApi
-fun subtitleConfig(context: android.content.Context, uri: Uri, default: Boolean): MediaItem.SubtitleConfiguration =
-    MediaItem.SubtitleConfiguration.Builder(uri).setMimeType(subtitleMime(context, uri)).setSelectionFlags(if (default) C.SELECTION_FLAG_DEFAULT else 0).build()
+fun subtitleConfig(context: android.content.Context, uri: Uri, default: Boolean, deep: Boolean = false): MediaItem.SubtitleConfiguration =
+    MediaItem.SubtitleConfiguration.Builder(uri).setMimeType(subtitleMime(context, uri, deep)).setSelectionFlags(if (default) C.SELECTION_FLAG_DEFAULT else 0).build()

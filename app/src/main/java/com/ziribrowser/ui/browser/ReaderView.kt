@@ -57,7 +57,7 @@ import kotlinx.coroutines.launch
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun ReaderView(container: AppContainer, article: Article, isPrivate: Boolean, onClose: () -> Unit, onOpenLink: (String) -> Unit) {
+fun ReaderView(container: AppContainer, article: Article, isPrivate: Boolean, onClose: () -> Unit, onOpenLink: (String) -> Unit, isTor: Boolean = false) {
     val s = container.settings
     val scope = rememberCoroutineScope()
     val size by s.readerSize.collectAsStateWithLifecycle(100)
@@ -83,7 +83,7 @@ fun ReaderView(container: AppContainer, article: Article, isPrivate: Boolean, on
             modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
             factory = { ctx ->
                 WebView(ctx).apply {
-                    if (isPrivate) PrivateProfile.apply(this)
+                    if (isPrivate || isTor) PrivateProfile.apply(this, tor = isTor) // a Tor page's reader uses the Tor profile, never the normal-private one
                     settings.apply {
                         javaScriptEnabled = false
                         domStorageEnabled = false
@@ -91,7 +91,7 @@ fun ReaderView(container: AppContainer, article: Article, isPrivate: Boolean, on
                         allowContentAccess = false
                         setSupportMultipleWindows(false)
                         mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                        safeBrowsingEnabled = true
+                        safeBrowsingEnabled = !isTor // Safe Browsing asks Google about each address: not over a Tor page's images
                         cacheMode = if (isPrivate) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
                     }
                     setBackgroundColor(AColor.TRANSPARENT)

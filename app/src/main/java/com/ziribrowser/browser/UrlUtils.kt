@@ -42,9 +42,13 @@ object UrlUtils {
      */
     fun upgradeToHttps(url: String): String? {
         if (!url.startsWith("http://", ignoreCase = true)) return null
-        val uri = runCatching { URI(url) }.getOrNull() ?: return null
-        val host = uri.host ?: return null
-        if (uri.port != -1 || isLocalHost(host)) return null
+        // java.net.URI refuses | { } ^ and spaces: read the host and port by hand then, so such an address is still upgraded.
+        val u = url.replace('\\', '/')
+        val authority = u.substringAfter("://", "").substringBefore('/').substringBefore('?').substringBefore('#').substringAfterLast('@')
+        val host = rawHost(u)
+        if (host.isEmpty()) return null
+        val hasPort = if (authority.startsWith("[")) authority.substringAfter(']', "").startsWith(":") else ':' in authority
+        if (hasPort || isLocalHost(host)) return null
         return "https://" + url.substring("http://".length)
     }
 

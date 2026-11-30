@@ -111,13 +111,17 @@ private sealed interface Where {
     data class Folder(val tree: Uri, val stack: List<Pair<String, String>>) : Where
 }
 
-private enum class Kind(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val collection: Uri, val perm33: String) {
-    VIDEOS(ziriString(R.string.videos), Icons.Rounded.VideoLibrary, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Manifest.permission.READ_MEDIA_VIDEO),
-    IMAGES(ziriString(R.string.images), Icons.Rounded.Image, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Manifest.permission.READ_MEDIA_IMAGES),
-    AUDIO(ziriString(R.string.audio), Icons.Rounded.AudioFile, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Manifest.permission.READ_MEDIA_AUDIO),
+private enum class Kind(@androidx.annotation.StringRes val res: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector, val collection: Uri, val perm33: String) {
+    VIDEOS(R.string.videos, Icons.Rounded.VideoLibrary, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Manifest.permission.READ_MEDIA_VIDEO),
+    IMAGES(R.string.images, Icons.Rounded.Image, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Manifest.permission.READ_MEDIA_IMAGES),
+    AUDIO(R.string.audio, Icons.Rounded.AudioFile, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Manifest.permission.READ_MEDIA_AUDIO);
+    val label: String get() = ziriString(res)
 }
 
-private enum class Sort(val label: String) { NEWEST(ziriString(R.string.newest_first)), NAME(ziriString(R.string.name)), SIZE(ziriString(R.string.largest_first)) }
+private enum class Sort(@androidx.annotation.StringRes val res: Int) {
+    NEWEST(R.string.newest_first), NAME(R.string.name), SIZE(R.string.largest_first);
+    val label: String get() = ziriString(res)
+}
 
 /**
  * A simple file manager: browse your videos, images and audio, everything Ziri downloaded, or any folder
@@ -353,7 +357,7 @@ private fun FileRow(f: FileItem, onClick: () -> Unit, onDelete: () -> Unit, onRe
     if (renaming && onRename != null) AlertDialog(
         onDismissRequest = { renaming = false }, title = { Text(stringResource(R.string.rename_file)) },
         text = { androidx.compose.material3.OutlinedTextField(newName, { newName = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
-        confirmButton = { TextButton({ renaming = false; onRename(FileUtils.sanitizeFilename(newName, f.name)) }, enabled = newName.isNotBlank()) { Text(stringResource(R.string.rename)) } },
+        confirmButton = { TextButton({ renaming = false; onRename(FileUtils.sanitizeFilename(newName, f.name, urlEncoded = false)) }, enabled = newName.isNotBlank()) { Text(stringResource(R.string.rename)) } },
         dismissButton = { TextButton({ renaming = false }) { Text(stringResource(R.string.cancel)) } },
     )
     if (confirm) AlertDialog(
@@ -419,7 +423,7 @@ private fun requestDelete(
             where == Where.ZiriDownloads -> {
                 scope.launch { container.db.downloads().findByUri(f.uri.toString())?.let { container.downloads.remove(it.id) }; done() }
             }
-            where is Where.Folder -> { DocumentsContract.deleteDocument(context.contentResolver, f.uri); scope.launch { dropDownloadRow(container, f.uri) }; done() }
+            where is Where.Folder -> { DocumentsContract.deleteDocument(context.contentResolver, f.uri); scope.launch { dropDownloadRow(container, f.uri); container.downloads.pruneMissing() }; done() }
             Build.VERSION.SDK_INT >= 30 -> launch(IntentSenderRequest.Builder(MediaStore.createDeleteRequest(context.contentResolver, listOf(f.uri)).intentSender).build())
             else -> { context.contentResolver.delete(f.uri, null, null); scope.launch { dropDownloadRow(container, f.uri) }; done() }
         }

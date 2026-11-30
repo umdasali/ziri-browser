@@ -658,4 +658,10 @@
     <string name="tabs_open_count">%d đang mở</string>
     <string name="n_downloading">Đang tải %d</string>
     <string name="could_harm_device">%s có thể gây hại cho thiết bị của bạn. Chỉ mở tệp từ nguồn đáng tin cậy.</string>
+    <string name="pw_unlock_unavailable">Vân tay, khuôn mặt hoặc khóa màn hình hiện không dùng được nên Ziri không thể hỏi. Hãy thử lại, hoặc tắt "Yêu cầu mở khóa trước" trong cài đặt mật khẩu.</string>
+    <string name="clear_unfinished_text">Tải xuống thất bại hoặc tạm dừng: %1$d. Chúng và các tệp dở dang sẽ bị xóa.</string>
+    <string name="storage_free">còn trống %1$s</string>
+    <string name="size_from_host">%1$s từ %2$s</string>
+    <string name="from_host">Từ %1$s</string>
+    <string name="already_in_downloads_named">%1$s đã có trong mục tải xuống của bạn.</string>
 </resources>

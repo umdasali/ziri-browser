@@ -658,4 +658,10 @@
     <string name="tabs_open_count">%d 件開いています</string>
     <string name="n_downloading">%d 件ダウンロード中</string>
     <string name="could_harm_device">%s は端末に害を及ぼす可能性があります。信頼できる提供元のファイルのみ開いてください。</string>
+    <string name="pw_unlock_unavailable">指紋・顔・画面ロックが現在利用できないため、Ziri は確認できません。もう一度お試しいただくか、パスワード設定で「先にロック解除を求める」をオフにしてください。</string>
+    <string name="clear_unfinished_text">失敗または一時停止中のダウンロード:%1$d 件。これらと未完了のファイルは削除されます。</string>
+    <string name="storage_free">空き %1$s</string>
+    <string name="size_from_host">%2$s から %1$s</string>
+    <string name="from_host">%1$s から</string>
+    <string name="already_in_downloads_named">%1$s はすでにダウンロードに入っています。</string>
 </resources>

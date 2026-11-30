@@ -37,6 +37,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
@@ -55,6 +56,8 @@ data class DownloadRequest(
     val title: String? = null,
     /** From a private tab: the session cookie and referer are kept in memory only, never written to the database. */
     val isPrivate: Boolean = false,
+    /** From a Tor tab: this download may only ever run through Tor (never direct, even after the Tor tab is closed). */
+    val viaTor: Boolean = false,
 )
 
 /** True for HLS streaming playlists (.m3u8), which are downloaded segment by segment. */
@@ -109,6 +112,27 @@ class DownloadEngine(
     @Volatile var torGate: (() -> java.net.Proxy?)? = null
     @Volatile var torWanted: () -> Boolean = { false }
 
+    /** Downloads started from a Tor tab. Private downloads don't survive a restart, so memory is enough. */
+    private val torIds: MutableSet<Long> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    private val torRunning: MutableSet<Long> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** True while a download from a Tor tab is queued or running: Tor must stay up for it even if its tab was closed. */
+    private val _torBusy = MutableStateFlow(false)
+    val torBusy: StateFlow<Boolean> = _torBusy
+
+    /** Call when the last Tor tab has closed (Tor is shutting down): Tor-tab downloads stop instead of continuing on the direct connection. */
+    suspend fun torStopped() {
+        for (id in torIds.toList()) {
+            val d = dao.get(id)
+            if (d == null || d.status == DownloadStatus.COMPLETED) { torIds.remove(id); continue }
+            if (d.status == DownloadStatus.DOWNLOADING || d.status == DownloadStatus.QUEUED) {
+                stopReason[id] = Stop.PAUSE
+                cancelCalls(id)
+                jobs[id]?.cancel()
+            }
+        }
+    }
+
     private val client: OkHttpClient get() {
         if (!torWanted()) return baseClient
         val p = torGate?.invoke() ?: throw IOException("Tor isn't connected, so the download can't start safely.")
@@ -120,20 +144,15 @@ class DownloadEngine(
         .readTimeout(30, TimeUnit.SECONDS)
         .followRedirects(true)
         .followSslRedirects(true)
-        // The login cookie belongs to the site the download started on. After a redirect to another host (a CDN, an open redirect) it must not follow.
+        // Checked on the wire, per hop (including every redirect), before anything is sent:
+        //  - a download that started on https never continues over plain http: the request is refused before it goes out, so the cookie can't leak;
+        //  - the login cookie belongs to the site the download started on (its subdomains count, "www." to "dl."); on a redirect to a different
+        //    site (a CDN, an open redirect) it is dropped.
         .addNetworkInterceptor { chain ->
-            val origin = chain.call().request().url.host
             val req = chain.request()
-            chain.proceed(if (req.url.host != origin && req.header("Cookie") != null) req.newBuilder().removeHeader("Cookie").build() else req)
-        }
-        // Refuse a redirect from https down to plain http.
-        .addInterceptor { chain ->
-            val response = chain.proceed(chain.request())
-            if (chain.request().isHttps && !response.request.isHttps) {
-                response.close()
-                throw IOException("Blocked a redirect from a secure to an insecure connection")
-            }
-            response
+            val start = chain.call().request().url
+            if (start.isHttps && !req.isHttps) throw IOException("Blocked a redirect from a secure to an insecure connection")
+            chain.proceed(if (req.header("Cookie") != null && !sameSite(req.url.host, start.host)) req.newBuilder().removeHeader("Cookie").build() else req)
         }
         .build()
 
@@ -164,14 +183,14 @@ class DownloadEngine(
         if (isHlsUrl(req.url, req.mimeType)) {
             // Look at the playlist first: it decides the file type, and tells us early if the stream can't be saved.
             val plan = try {
-                withContext(Dispatchers.IO) { HlsDownloader.prepare(client, req.url, requestHeaders(req.cookie, req.userAgent, req.referer)) }
+                withContext(Dispatchers.IO) { HlsDownloader.prepare(client, req.url, requestHeaders(req.cookie, req.userAgent, req.referer, origin = true)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // IOException, or IllegalArgumentException when OkHttp refuses a malformed host that Uri.parse accepted.
                 return EnqueueResult.Rejected(e.message ?: ziriString(R.string.this_video_can_t_be_downloaded))
             }
-            val base = req.title?.let { FileUtils.takeBytes(FileUtils.sanitizeFilename(it, "video"), 120) } ?: "video"
+            val base = req.title?.let { FileUtils.takeBytes(FileUtils.sanitizeFilename(it, "video", urlEncoded = false), 120) } ?: "video"
             filename = if (plan.fragmentedMp4) "$base.mp4" else "$base.ts"
             mime = if (plan.fragmentedMp4) "video/mp4" else "video/mp2t"
         } else {
@@ -183,7 +202,7 @@ class DownloadEngine(
             }
             if (!req.title.isNullOrBlank()) {
                 val ext = FileUtils.extOf(filename).ifEmpty { MimeTypeMap.getSingleton().getExtensionFromMimeType(mime).orEmpty() }
-                filename = FileUtils.takeBytes(FileUtils.sanitizeFilename(req.title, "video"), 120) + if (ext.isNotEmpty()) ".$ext" else ""
+                filename = FileUtils.takeBytes(FileUtils.sanitizeFilename(req.title, "video", urlEncoded = false), 120) + if (ext.isNotEmpty()) ".$ext" else ""
             }
         }
         val category = FileUtils.categoryOf(filename, mime)
@@ -217,6 +236,7 @@ class DownloadEngine(
         // The cookie (and a private download's referer) stay in memory only: a download that must resume after the app
         // was closed may have to be restarted, which is the price of not keeping logins on disk.
         privateAuth[id] = req.cookie to (if (req.isPrivate) req.referer else req.referer)
+        if (req.viaTor) torIds += id
         launchJob(id)
         return EnqueueResult.Started(id)
     }
@@ -241,7 +261,9 @@ class DownloadEngine(
 
     private fun launchJob(id: Long) {
         _running.update { it + 1 }
-        val job = scope.launch(Dispatchers.IO) {
+        if (id in torIds) { torRunning += id; _torBusy.value = true }
+        // Lazy, so jobs[id] is set before the job can run (and finish) and remove itself: a dead job left in the map would make the row impossible to resume.
+        val job = scope.launch(Dispatchers.IO, start = kotlinx.coroutines.CoroutineStart.LAZY) {
             try {
                 val d0 = dao.get(id)
                 order[id] = d0?.queueOrder?.takeIf { it != 0L } ?: id
@@ -266,13 +288,16 @@ class DownloadEngine(
             } finally {
                 _live.update { it - id }
                 jobs.remove(id)
+                if (torRunning.remove(id)) _torBusy.value = torRunning.isNotEmpty()
                 order.remove(id)
                 forceSingle.remove(id)
                 _running.update { it - 1 }
             }
         }
         jobs[id] = job
-        if (_running.value == 1) DownloadService.start(context)
+        job.start()
+        // Every launch, not just the first: harmless when the service runs, and it revives it after Android ended it (the 6-hour limit).
+        runCatching { DownloadService.start(context) }
     }
 
     /** Runs [block] once a download slot is free and this download is the next in the queue. */
@@ -342,6 +367,11 @@ class DownloadEngine(
 
     private suspend fun downloadInner(id: Long) {
         var d = dao.get(id) ?: return
+        if (id in torIds && !torWanted()) {
+            // Started in a Tor tab that has since closed: never fall back to the direct connection.
+            dao.update(d.copy(status = DownloadStatus.FAILED, error = ziriString(R.string.tor_isn_t_connected_yet_try_again_in_a_m)))
+            return
+        }
         val resolver = context.contentResolver
         val uri = Uri.parse(d.fileUri)
         d = d.copy(status = DownloadStatus.DOWNLOADING, error = "")
@@ -366,8 +396,9 @@ class DownloadEngine(
                     dao.get(id)?.let { dao.update(it.copy(parts = "", canResume = false, downloadedSize = 0, error = "")) }
                 } catch (e: IOException) {
                     // A download that kept making progress between drops isn't "failing": only count attempts that got nowhere.
-                    if ((dao.get(id)?.downloadedSize ?: 0L) > before) attempt = 0
-                    val local = e is javax.net.ssl.SSLException || e.message?.let { m ->
+                    if ((dao.get(id)?.downloadedSize ?: 0L) - before > 64 * 1024) attempt = 0 // real progress, not a trickle that drops again at once
+                    // A refused certificate will never succeed, but a reset connection also surfaces as an SSLException on Android and must be retried.
+                    val local = (e is javax.net.ssl.SSLPeerUnverifiedException || (e is javax.net.ssl.SSLHandshakeException && e.cause is java.security.cert.CertificateException)) || e.message?.let { m ->
                         m.contains("ENOSPC") || m.contains("No space left", true) || m.contains("Cannot write", true) || m.contains("was removed", true) || m.contains("blocked", true)
                     } == true
                     if (stopReason.containsKey(id) || local || !isRetryableDownloadError(e) || attempt >= MAX_RETRIES) throw e
@@ -421,11 +452,12 @@ class DownloadEngine(
         val referer = privateAuth[id]?.second ?: d.referer
         val headers = requestHeaders(cookie, d.userAgent, referer)
 
-        if (isHlsUrl(d.url, d.mimeType.takeIf { it.contains("mpegurl", true) })) {
+        suspend fun asStream(): Long {
             var w = 0L
             try { return hlsDownload(id, d, uri) { w = it } }
             finally { withContext(NonCancellable) { dao.get(id)?.let { dao.update(it.copy(downloadedSize = w)) } } }
         }
+        if (isHlsUrl(d.url, d.mimeType.takeIf { it.contains("mpegurl", true) })) return asStream()
 
         // Resume a multi-connection download from where each part stopped.
         val saved = PartCodec.parse(d.parts)
@@ -443,8 +475,12 @@ class DownloadEngine(
                 return segmented(id, d, uri, parts, headers)
             }
         }
-        return single(id, d, uri, resumeFrom, headers)
+        // The stored type was replaced by the video type when the download was queued, so a stream whose address doesn't end in .m3u8
+        // is recognised here, from what the server really sends, and saved as a stream instead of as a playlist text file.
+        return try { single(id, d, uri, resumeFrom, headers) } catch (e: PlaylistDetected) { asStream() }
     }
+
+    private class PlaylistDetected : IOException("This address is a streaming playlist")
 
     /** Asks for the first byte only: a 206 answer with a total size means the server serves byte ranges. */
     private suspend fun probeRanges(url: String, headers: Headers): Pair<Long, String>? = runCatching {
@@ -469,12 +505,26 @@ class DownloadEngine(
         addCall(id, call) // pause()/remove() cancel the call directly so a blocked read ends at once
         try {
             call.execute().use { resp ->
+                if (resp.isSuccessful && resp.header("Content-Type")?.let { it.contains("mpegurl", ignoreCase = true) && !it.startsWith("audio/", ignoreCase = true) } == true) throw PlaylistDetected()
                 if (resp.code == 416 && resumeFrom > 0) {
                     // "Range not satisfiable": either everything is already here (paused just as it finished), or the file changed on the server.
-                    if (d.fileSize == resumeFrom) return@use
+                    if (d.fileSize == resumeFrom) {
+                        // Cut off any extra bytes a crash left after the saved point, so "complete" really is exactly the file.
+                        resolver.openFileDescriptor(uri, "rw")?.use { java.io.FileOutputStream(it.fileDescriptor).channel.truncate(resumeFrom) }
+                        return@use
+                    }
                     throw RangeIgnoredException()
                 }
                 if (!resp.isSuccessful) throw HttpStatusException(resp.code)
+                // A web page where a file was expected is a sign-in or error page (for example after the login cookie was lost on restart).
+                // Saving it would overwrite what was already downloaded and report success.
+                // Only when a file of another kind is clearly expected: a partial file is already there, or the type is a specific one (not the
+                // vague "octet-stream"), so a server that merely labels a real file text/html isn't refused.
+                val expectsFile = resumeFrom > 0 || (d.mimeType.isNotBlank() && !d.mimeType.startsWith("text/", true) && !d.mimeType.contains("octet-stream", true) && d.mimeType != "*/*")
+                if (expectsFile && resp.header("Content-Type")?.startsWith("text/html", ignoreCase = true) == true &&
+                    !d.mimeType.contains("html", ignoreCase = true) && !d.filename.endsWith(".html", true) && !d.filename.endsWith(".htm", true)) {
+                    throw HttpStatusException(401)
+                }
                 val body = resp.body
                 // A server that ignores Range answers 200 with the whole file: start again from zero.
                 val startAt = if (resumeFrom > 0 && resp.code == 206) resumeFrom else 0L
@@ -596,10 +646,13 @@ class DownloadEngine(
         }
     }
 
-    private fun requestHeaders(cookie: String, userAgent: String, referer: String): okhttp3.Headers = okhttp3.Headers.Builder().apply {
+    private fun requestHeaders(cookie: String, userAgent: String, referer: String, origin: Boolean = false): okhttp3.Headers = okhttp3.Headers.Builder().apply {
         if (cookie.isNotEmpty()) add("Cookie", cookie)
         if (userAgent.isNotEmpty()) add("User-Agent", userAgent)
         if (referer.isNotEmpty()) add("Referer", referer)
+        // A web player fetches its playlist and segments with script, which makes the browser add an Origin header (the page's own address);
+        // streaming hosts often check it as well as the Referer, so a stream request sends it too.
+        if (origin && referer.isNotEmpty()) referer.toHttpUrlOrNull()?.let { u -> add("Origin", "${u.scheme}://${u.host}" + if (u.port != okhttp3.HttpUrl.defaultPort(u.scheme)) ":${u.port}" else "") }
     }.build()
 
     /**
@@ -607,7 +660,7 @@ class DownloadEngine(
      * Returns the bytes written. [onProgress] reports bytes written so the caller can save state on a stop.
      */
     private suspend fun hlsDownload(id: Long, d: DownloadEntity, uri: Uri, onProgress: (Long) -> Unit): Long {
-        val headers = requestHeaders(privateAuth[id]?.first ?: d.cookie, d.userAgent, privateAuth[id]?.second ?: d.referer)
+        val headers = requestHeaders(privateAuth[id]?.first ?: d.cookie, d.userAgent, privateAuth[id]?.second ?: d.referer, origin = true)
         val plan = HlsDownloader.prepare(client, d.url, headers)
         val items = buildList {
             plan.initUrl?.let { add(HlsSegment(it, 0, 0.0, plan.initKey)) }
@@ -631,7 +684,7 @@ class DownloadEngine(
                         val seg = items[next++]
                         pending += async(Dispatchers.IO) {
                             // A segment or key on a different host than the playlist gets no login cookie.
-                            val segHeaders = if (seg.url.toHttpUrlOrNull()?.host == d.url.toHttpUrlOrNull()?.host) headers else headers.newBuilder().removeAll("Cookie").build()
+                            val segHeaders = HlsDownloader.headersFor(seg.url, headers, d.url)
                             HlsDownloader.fetchSegment(client, seg, segHeaders, keys)
                         }
                     }
@@ -682,7 +735,7 @@ class DownloadEngine(
 
     /** Reads an HLS playlist to learn its length and whether it can be saved. */
     suspend fun probeStream(url: String, cookie: String, userAgent: String, referer: String): Result<HlsPlan> = withContext(Dispatchers.IO) {
-        runCatching { HlsDownloader.prepare(client, url, requestHeaders(cookie, userAgent, referer)) }
+        runCatching { HlsDownloader.prepare(client, url, requestHeaders(cookie, userAgent, referer, origin = true)) }
     }
 
     /** Current state of a download for the media player, which reads a file while it is still being written. */
@@ -699,18 +752,38 @@ class DownloadEngine(
         jobs[id]?.cancel()
     }
 
+    private suspend fun awaitJobEnd(id: Long) {
+        val j = jobs[id] ?: return
+        if (j.isActive) withTimeoutOrNull(3000) { runCatching { j.join() } }
+    }
+
     suspend fun resume(id: Long) {
+        awaitJobEnd(id) // a quick Pause then Resume: the old job is still unwinding
         val d = dao.get(id) ?: return
         if (d.status != DownloadStatus.PAUSED || jobs.containsKey(id)) return
         launchJob(id)
     }
 
     suspend fun retry(id: Long) {
+        awaitJobEnd(id)
         val d = dao.get(id) ?: return
         if (d.status != DownloadStatus.FAILED || jobs.containsKey(id)) return
         // Resume where possible; otherwise download() restarts from zero.
         dao.update(d.copy(status = DownloadStatus.QUEUED, error = ""))
         launchJob(id)
+    }
+
+    /**
+     * Drops the entry of every finished download whose file is gone (deleted through the folder browser or another app).
+     * A file only counts as gone when the system answers "no such row"; an error or a missing permission leaves the entry alone.
+     */
+    suspend fun pruneMissing() = withContext(Dispatchers.IO) {
+        for (d in dao.completed()) {
+            val gone = runCatching {
+                context.contentResolver.query(Uri.parse(d.fileUri), arrayOf(android.provider.MediaStore.MediaColumns._ID), null, null, null)?.use { it.count == 0 }
+            }.getOrNull() == true
+            if (gone) dao.delete(d)
+        }
     }
 
     /** Cancels an active download or deletes a finished one, including its file. */
@@ -744,4 +817,36 @@ class DownloadEngine(
         /** About this many bytes per part when choosing how many parts to use. */
         const val PART_TARGET = 6L * 1024 * 1024
     }
+}
+
+/** True when two host names belong to the same site: equal, or sharing the registrable domain ("www.example.com" and "dl.example.com", "a.example.co.uk"). */
+internal fun sameSite(a: String, b: String): Boolean {
+    if (a.equals(b, ignoreCase = true)) return true
+    // Addresses (IPv4/IPv6) have no "sites": only the very same address counts.
+    if (isIpLiteral(a) || isIpLiteral(b)) return false
+    return registrableDomain(a) == registrableDomain(b) && registrableDomain(a).contains('.')
+}
+
+private fun isIpLiteral(h: String) = ':' in h || h.all { it.isDigit() || it == '.' }
+
+private val secondLevel = setOf("co", "com", "org", "net", "gov", "edu", "ac", "or", "ne", "go", "gob", "gouv", "mil", "gv", "ltd", "plc")
+
+/** Hosting services where every customer gets a sub-domain: those sub-domains are different owners, not one site. */
+private val sharedHosting = listOf(
+    "blogspot.com", "github.io", "gitlab.io", "herokuapp.com", "vercel.app", "netlify.app", "pages.dev", "workers.dev", "appspot.com",
+    "azurewebsites.net", "cloudfront.net", "amazonaws.com", "web.app", "firebaseapp.com", "glitch.me", "repl.co", "onrender.com",
+    "fly.dev", "r2.dev", "azureedge.net", "b-cdn.net", "googleusercontent.com", "s3-website", "myshopify.com", "pages.github.com", "wixsite.com", "wordpress.com", "tumblr.com", "weebly.com", "ngrok.io", "trycloudflare.com",
+)
+
+private fun registrableDomain(host: String): String {
+    val h = host.lowercase().trimEnd('.')
+    val parts = h.split('.')
+    if (parts.size <= 2) return parts.joinToString(".")
+    sharedHosting.firstOrNull { h == it || h.endsWith(".$it") }?.let { suffix -> // the customer's name plus the hosting suffix
+        val n = suffix.count { it == '.' } + 2
+        return parts.takeLast(minOf(n, parts.size)).joinToString(".")
+    }
+    // "example.co.uk": a two-letter country code behind a generic second-level name takes one more label.
+    val n = if (parts.last().length == 2 && parts[parts.size - 2] in secondLevel) 3 else 2
+    return parts.takeLast(n).joinToString(".")
 }

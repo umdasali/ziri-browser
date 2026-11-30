@@ -661,4 +661,10 @@
     <string name="tabs_open_count">%d geöffnet</string>
     <string name="n_downloading">%d Downloads laufen</string>
     <string name="could_harm_device">%s könnte dein Gerät beschädigen. Öffne nur Dateien aus vertrauenswürdigen Quellen.</string>
+    <string name="pw_unlock_unavailable">Fingerabdruck, Gesicht oder Displaysperre sind gerade nicht verfügbar, daher kann Ziri nicht fragen. Versuche es erneut oder schalte „Zuerst entsperren“ in den Passwort-Einstellungen aus.</string>
+    <string name="clear_unfinished_text">Fehlgeschlagene oder pausierte Downloads: %1$d. Sie werden samt unvollständigen Dateien entfernt.</string>
+    <string name="storage_free">%1$s frei</string>
+    <string name="size_from_host">%1$s von %2$s</string>
+    <string name="from_host">Von %1$s</string>
+    <string name="already_in_downloads_named">%1$s befindet sich bereits in deinen Downloads.</string>
 </resources>

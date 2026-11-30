@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.withContext
 
@@ -94,6 +97,14 @@ class AppContainer(app: Application) {
         // While Tor is on, Ziri's own downloads go through it too (and wait if it isn't connected yet).
         downloads.torGate = { tor.downloadProxy() }
         downloads.torWanted = { tor.wanted }
+        tabs.onTorStopped = { scope.launch { downloads.torStopped() } }
+        // Tor stays up while a Tor-tab download is waiting for its confirmation or is running; it is let go a few seconds after the last one.
+        scope.launch {
+            kotlinx.coroutines.flow.combine(pendingDownload.map { it?.viaTor == true }, downloads.torBusy) { a, b -> a || b }
+                .distinctUntilChanged()
+                .mapLatest { need -> if (!need) kotlinx.coroutines.delay(3000); need }
+                .collect { tabs.setTorKeepAlive(it) }
+        }
         DownloadNotifications.ensureChannels(app)
         scope.launch { settings.httpsFirst.collect { tabs.httpsFirst = it } }
         scope.launch { settings.httpsOnly.collect { tabs.httpsOnly = it } }
@@ -122,7 +133,13 @@ class AppContainer(app: Application) {
     }
 
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
-    private val delayedClear = Runnable { scope.launch { runCatching { clearOnExit() } } }
+    private val delayedClear = object : Runnable {
+        override fun run() {
+            // Not while something is still going on for the person: a download in progress or a video playing in the background.
+            val busy = downloads.running.value > 0 || players.player?.isPlaying == true
+            if (busy) handler.postDelayed(this, 60_000) else scope.launch { runCatching { clearOnExit() } }
+        }
+    }
 
     /** Called when the app leaves the screen. Android often keeps the process alive instead of closing it, so the wipe runs after a quiet spell. */
     fun scheduleClearOnExit() {

@@ -16,6 +16,10 @@ interface BookmarkDao {
     @Query("SELECT * FROM bookmarks WHERE title LIKE '%' || :q || '%' ESCAPE '\\' OR url LIKE '%' || :q || '%' ESCAPE '\\' ORDER BY created_at DESC")
     fun search(q: String): Flow<List<BookmarkEntity>>
 
+    /** The newest bookmarks only (Home shows five and offers a short list to pin); never the whole table. */
+    @Query("SELECT * FROM bookmarks ORDER BY created_at DESC LIMIT 30")
+    fun recent(): Flow<List<BookmarkEntity>>
+
     @Query("SELECT EXISTS(SELECT 1 FROM bookmarks WHERE url = :url)")
     fun isBookmarked(url: String): Flow<Boolean>
 
@@ -109,6 +113,9 @@ interface DownloadDao {
 
     @Query("SELECT * FROM downloads WHERE status IN ('QUEUED','DOWNLOADING')")
     suspend fun active(): List<DownloadEntity>
+
+    @Query("SELECT * FROM downloads WHERE status = 'COMPLETED'")
+    suspend fun completed(): List<DownloadEntity>
 
     @Query("SELECT * FROM downloads WHERE status IN ('PAUSED','FAILED')")
     suspend fun pausedOrFailed(): List<DownloadEntity>

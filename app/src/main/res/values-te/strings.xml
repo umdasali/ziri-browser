@@ -661,4 +661,10 @@
     <string name="tabs_open_count">%d తెరిచి ఉన్నాయి</string>
     <string name="n_downloading">%d డౌన్‌లోడ్ అవుతున్నాయి</string>
     <string name="could_harm_device">%s మీ పరికరానికి హాని కలిగించవచ్చు. నమ్మదగిన మూలాల ఫైల్‌లను మాత్రమే తెరవండి.</string>
+    <string name="pw_unlock_unavailable">వేలిముద్ర, ముఖం లేదా స్క్రీన్ లాక్ ప్రస్తుతం అందుబాటులో లేవు, కాబట్టి Ziri అడగలేదు. మళ్లీ ప్రయత్నించండి, లేదా పాస్‌వర్డ్ సెట్టింగ్‌లలో "ముందుగా అన్‌లాక్ చేయమని అడగండి" ఆఫ్ చేయండి.</string>
+    <string name="clear_unfinished_text">విఫలమైన లేదా పాజ్ చేసిన డౌన్‌లోడ్‌లు: %1$d. వాటిని, వాటి అసంపూర్ణ ఫైళ్లను తొలగిస్తారు.</string>
+    <string name="storage_free">%1$s ఖాళీ</string>
+    <string name="size_from_host">%2$s నుండి %1$s</string>
+    <string name="from_host">%1$s నుండి</string>
+    <string name="already_in_downloads_named">%1$s ఇప్పటికే మీ డౌన్‌లోడ్‌లలో ఉంది.</string>
 </resources>

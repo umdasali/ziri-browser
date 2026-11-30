@@ -42,16 +42,23 @@ object PasswordCsv {
         return all.drop(1).mapNotNull { r ->
             val url = r.getOrNull(iUrl)?.trim().orEmpty()
             val pass = r.getOrNull(iPass).orEmpty()
-            if (url.isEmpty() || pass.isEmpty()) null else CsvLogin(url, r.getOrNull(iUser).orEmpty(), pass)
+            if (url.isEmpty() || pass.isEmpty()) null else CsvLogin(url, unlabel(r.getOrNull(iUser).orEmpty()), pass)
         }
     }
 
     private fun quote(s: String): String =
         if (s.any { it == ',' || it == '"' || it == '\n' || it == '\r' } || s.startsWith(" ") || s.endsWith(" ")) "\"" + s.replace("\"", "\"\"") + "\"" else s
 
+    /**
+     * A spreadsheet runs a cell that starts with = + - @ as a formula. The labels (name, username) come from websites, so they get a leading
+     * apostrophe; the password is left exactly as saved so it can be imported back unchanged.
+     */
+    private fun label(s: String) = if (s.isNotEmpty() && s[0] in "=+-@\t\r") "'$s" else s
+    private fun unlabel(s: String) = if (s.length > 1 && s[0] == '\'' && s[1] in "=+-@\t\r") s.substring(1) else s
+
     fun write(logins: List<CsvLogin>): String = buildString {
         append("name,url,username,password\r\n")
-        for (l in logins) append(quote(PasswordPolicy.displayHost(l.url))).append(',').append(quote(l.url)).append(',')
-            .append(quote(l.username)).append(',').append(quote(l.password)).append("\r\n")
+        for (l in logins) append(quote(label(PasswordPolicy.displayHost(l.url)))).append(',').append(quote(l.url)).append(',')
+            .append(quote(label(l.username))).append(',').append(quote(l.password)).append("\r\n")
     }
 }

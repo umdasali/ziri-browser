@@ -15,6 +15,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -240,7 +241,7 @@ fun SettingsScreen(container: AppContainer, onNavigate: (String) -> Unit) {
 @Composable
 private fun ModeTile(mode: ThemeMode, selected: Boolean, accent: Color, modifier: Modifier, onClick: () -> Unit) {
     val ring = if (selected) BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    Column(modifier.clip(RoundedCornerShape(16.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.clip(RoundedCornerShape(16.dp)).selectable(selected = selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(80.dp).clip(RoundedCornerShape(14.dp)).border(ring, RoundedCornerShape(14.dp))) {
             Canvas(Modifier.fillMaxSize()) {
                 fun page(bg: Color, bar: Color, dot: Color, half: Int) {
@@ -284,13 +285,13 @@ private fun ModeTile(mode: ThemeMode, selected: Boolean, accent: Color, modifier
 
 @Composable
 private fun ColorDot(color: Color, label: String, selected: Boolean, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(4.dp)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(12.dp)).selectable(selected = selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick).padding(4.dp)) {
         Box(
             Modifier.size(40.dp).clip(CircleShape)
                 .background(color)
                 .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
-        ) { if (selected) Icon(Icons.Rounded.Check, label, tint = Color.White) }
+        ) { if (selected) Icon(Icons.Rounded.Check, null, tint = Color.White) } // the label below already names it
         Text(
             label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp),
             color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -330,7 +331,7 @@ private fun LanguageDialog(onDismiss: () -> Unit) {
 @Composable
 private fun LanguageRow(name: String, selected: Boolean, onClick: () -> Unit) {
     androidx.compose.foundation.layout.Row(
-        androidx.compose.ui.Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick).padding(vertical = 12.dp),
+        androidx.compose.ui.Modifier.fillMaxWidth().selectable(selected = selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick).padding(vertical = 12.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         androidx.compose.material3.RadioButton(selected, onClick = null)

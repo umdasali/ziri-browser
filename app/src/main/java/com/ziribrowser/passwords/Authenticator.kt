@@ -31,13 +31,25 @@ object Authenticator {
         it == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED || it == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE
     }
 
+    /**
+     * True only when the phone can't offer this check for a lasting reason (unsupported, or needs a security update), so the person
+     * may turn the requirement off. A passing problem (hardware busy, unknown) is not a reason: anyone holding the phone could use it.
+     */
+    fun lastingUnavailable(context: Context) = status(context).let {
+        it == BiometricManager.BIOMETRIC_ERROR_UNSUPPORTED || it == BiometricManager.BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED
+    }
+
     fun recentlyUnlocked() = System.currentTimeMillis() - lastOk < GRACE_MS
 
     /** Runs [onResult] with true once the person has been verified (or no check is possible or wanted). */
     fun require(context: Context, needed: Boolean, title: String, onResult: (Boolean) -> Unit) {
         val host = activity(context)
         if (!needed || recentlyUnlocked() || nothingToAsk(context)) { onResult(true); return }
-        if (host == null || !available(context)) { onResult(false); return }
+        if (host == null || !available(context)) {
+            // Can't ask right now (hardware busy, update pending, unknown status): stay locked, but say why instead of doing nothing.
+            android.widget.Toast.makeText(context, com.ziribrowser.ziriString(com.ziribrowser.R.string.pw_unlock_unavailable), android.widget.Toast.LENGTH_LONG).show()
+            onResult(false); return
+        }
         val prompt = BiometricPrompt(host, ContextCompat.getMainExecutor(context), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { lastOk = System.currentTimeMillis(); onResult(true) }
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) { onResult(false) }

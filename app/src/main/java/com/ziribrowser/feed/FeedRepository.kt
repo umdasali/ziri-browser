@@ -80,6 +80,8 @@ class FeedRepository(context: Context, private val http: OkHttpClient, private v
                         }
                     }.awaitAll()
                 }
+                // New interests but nothing came back (offline, a feed down): don't keep presenting the old interests' headlines as "for you".
+                if (items.isEmpty() && cachedFor != key) _articles.value = emptyList()
                 if (items.isNotEmpty()) {
                     _articles.value = items; cachedFor = key; fetchedAt = System.currentTimeMillis()
                     writeCache(items, key)

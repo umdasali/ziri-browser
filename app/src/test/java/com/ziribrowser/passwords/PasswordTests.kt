@@ -117,3 +117,16 @@ class SecretBoxTest {
         assertNull(other.open(sealed))
     }
 }
+
+class PasswordCsvInjectionTest {
+    @Test fun spreadsheetFormulasAreNeutralisedInLabelsButPasswordsStayExact() {
+        val out = PasswordCsv.write(listOf(CsvLogin("https://example.com", "=HYPERLINK(\"http://x\")", "=pass+1")))
+        // The username is defused with a leading apostrophe; the password is left exactly as saved.
+        assertTrue(out.contains("'=HYPERLINK"))
+        assertTrue(out.contains(",=pass+1"))
+        // And importing the file again gives back the original username.
+        val back = PasswordCsv.parse(out).single()
+        assertEquals("=HYPERLINK(\"http://x\")", back.username)
+        assertEquals("=pass+1", back.password)
+    }
+}

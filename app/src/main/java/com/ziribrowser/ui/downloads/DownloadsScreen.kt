@@ -88,14 +88,17 @@ private fun iconFor(category: String): ImageVector = when (runCatching { Categor
     Category.OTHERS -> Icons.AutoMirrored.Rounded.InsertDriveFile
 }
 
-private enum class DlSort(val label: String) { NEWEST(ziriString(R.string.newest_first)), NAME(ziriString(R.string.name)), SIZE(ziriString(R.string.largest_first)) }
+private enum class DlSort(@androidx.annotation.StringRes val res: Int) {
+    NEWEST(R.string.newest_first), NAME(R.string.name), SIZE(R.string.largest_first);
+    /** Looked up when shown, so an in-app language change applies at once. */
+    val label: String get() = ziriString(res)
+}
 
 @Composable
 fun DownloadsScreen(container: AppContainer, onOpenViewer: (Long) -> Unit = {}, onOpenFiles: () -> Unit = {}) {
     val all by container.db.downloads().observeAll().collectAsStateWithLifecycle(emptyList())
     val live by container.downloads.live.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val headerScope = rememberCoroutineScope()
     var filter by remember { mutableStateOf<Category?>(null) }
     var query by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf(DlSort.NEWEST) }
@@ -137,8 +140,8 @@ fun DownloadsScreen(container: AppContainer, onOpenViewer: (Long) -> Unit = {}, 
             ZiriHeader(stringResource(R.string.downloads)) {
                 val anyRunning = all.any { it.status == DownloadStatus.DOWNLOADING || it.status == DownloadStatus.QUEUED }
                 val anyStopped = all.any { it.status == DownloadStatus.PAUSED }
-                if (anyRunning) IconButton({ headerScope.launch { container.downloads.pauseAll() } }) { Icon(Icons.Rounded.Pause, stringResource(R.string.pause_all)) }
-                else if (anyStopped) IconButton({ headerScope.launch { container.downloads.resumeAll() } }) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.resume_all)) }
+                if (anyRunning) IconButton({ container.scope.launch { container.downloads.pauseAll() } }) { Icon(Icons.Rounded.Pause, stringResource(R.string.pause_all)) }
+                else if (anyStopped) IconButton({ container.scope.launch { container.downloads.resumeAll() } }) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.resume_all)) }
                 IconButton({ addLink = true }) { Icon(Icons.Rounded.AddLink, stringResource(R.string.download_from_a_link)) }
                 Box {
                     IconButton({ sortMenu = true }) { Icon(Icons.Rounded.Sort, stringResource(R.string.sort_and_clean_up)) }
@@ -175,15 +178,15 @@ fun DownloadsScreen(container: AppContainer, onOpenViewer: (Long) -> Unit = {}, 
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false }, title = { Text(stringResource(R.string.delete_downloads, selected.size)) },
         text = { Text(stringResource(R.string.the_files_will_be_removed_from_your_de)) },
-        confirmButton = { TextButton({ confirmDelete = false; val ids = selected; selected = emptySet(); headerScope.launch { ids.forEach { container.downloads.remove(it) } } }) { Text(stringResource(R.string.delete)) } },
+        confirmButton = { TextButton({ confirmDelete = false; val ids = selected; selected = emptySet(); container.scope.launch { ids.forEach { container.downloads.remove(it) } } }) { Text(stringResource(R.string.delete)) } },
         dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
     )
     if (confirmCleanup) {
         val junk = all.filter { it.status == DownloadStatus.FAILED || it.status == DownloadStatus.PAUSED }
         AlertDialog(
             onDismissRequest = { confirmCleanup = false }, title = { Text(stringResource(R.string.clear_unfinished_downloads)) },
-            text = { Text(if (junk.isEmpty()) stringResource(R.string.nothing_to_clear) else "${junk.size} failed or paused downloads and their partial files will be removed.") },
-            confirmButton = { TextButton({ confirmCleanup = false; headerScope.launch { junk.forEach { container.downloads.remove(it.id) } } }, enabled = junk.isNotEmpty()) { Text(stringResource(R.string.clear)) } },
+            text = { Text(if (junk.isEmpty()) stringResource(R.string.nothing_to_clear) else stringResource(R.string.clear_unfinished_text, junk.size)) },
+            confirmButton = { TextButton({ confirmCleanup = false; container.scope.launch { junk.forEach { container.downloads.remove(it.id) } } }, enabled = junk.isNotEmpty()) { Text(stringResource(R.string.clear)) } },
             dismissButton = { TextButton({ confirmCleanup = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
@@ -197,7 +200,7 @@ private fun StorageSummary(all: List<DownloadEntity>) {
     val used = all.filter { it.status == DownloadStatus.COMPLETED }.sumOf { it.fileSize.coerceAtLeast(0) }
     val free = remember(all.size) { runCatching { android.os.StatFs(android.os.Environment.getExternalStorageDirectory().path).availableBytes }.getOrDefault(-1L) }
     Text(
-        stringResource(R.string.downloads_use, FileUtils.formatBytes(used)) + if (free >= 0) " · ${FileUtils.formatBytes(free)} free" else "",
+        stringResource(R.string.downloads_use, FileUtils.formatBytes(used)) + if (free >= 0) " · " + stringResource(R.string.storage_free, FileUtils.formatBytes(free)) else "",
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
     )
@@ -288,7 +291,7 @@ private fun DownloadCard(
             FileUtils.formatSpeed(live?.speed ?: 0), FileUtils.formatEta(live?.etaSeconds ?: 0),
         ).filter { it.isNotEmpty() }.joinToString(" · ")
         DownloadStatus.PAUSED -> ziriString(R.string.paused, if (total > 0) "$pct%" else FileUtils.formatBytes(downloaded))
-        DownloadStatus.COMPLETED -> "${FileUtils.formatBytes(d.fileSize)} · ${d.mimeType}"
+        DownloadStatus.COMPLETED -> listOf(FileUtils.formatBytes(d.fileSize), FileUtils.typeLabel(d.filename, d.mimeType)).filter { it.isNotEmpty() }.joinToString(" · ")
         DownloadStatus.FAILED -> d.error.ifEmpty { stringResource(R.string.failed) }
     }
 

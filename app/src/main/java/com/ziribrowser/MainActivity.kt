@@ -17,6 +17,7 @@ import android.graphics.drawable.Icon
 import android.util.Rational
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import android.net.Uri
 import android.os.Build
@@ -89,10 +90,14 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         ContextCompat.registerReceiver(this, pipReceiver, IntentFilter(ACTION_PIP), ContextCompat.RECEIVER_NOT_EXPORTED)
         // Keep the PiP window's shape, buttons and auto-enter flag in step with the video.
         lifecycleScope.launch {
-            combine(container.settings.autoPip, container.tabs.customView, container.tabs.video.state) { pip, cv, st -> Triple(pip, cv != null, st) }
-                .collect { (pip, fullscreen, st) ->
+            // The full-screen player (downloads and local files) counts too: it is playing when its screen is open and its player is.
+            val playerPlaying = kotlinx.coroutines.flow.flow {
+                while (true) { emit(container.players.screenOpen && container.players.player?.isPlaying == true); kotlinx.coroutines.delay(1000) }
+            }.distinctUntilChanged()
+            combine(container.settings.autoPip, container.tabs.customView, container.tabs.video.state, playerPlaying) { pip, cv, st, pl -> Triple(pip, cv != null && st.playing || pl, st) }
+                .collect { (pip, playing, st) ->
                     autoPip = pip
-                    runCatching { setPictureInPictureParams(pipParams(autoEnter = pip && fullscreen && st.playing)) }
+                    runCatching { setPictureInPictureParams(pipParams(autoEnter = pip && playing)) }
                 }
         }
 
@@ -211,7 +216,8 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         // Android 12+ enters PiP by itself (auto-enter); older versions need this nudge.
-        if (Build.VERSION.SDK_INT < 31 && autoPip && container.tabs.customView.value != null) enterPip()
+        if (Build.VERSION.SDK_INT < 31 && autoPip &&
+            (container.tabs.customView.value != null || (container.players.screenOpen && container.players.player?.isPlaying == true))) enterPip()
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {

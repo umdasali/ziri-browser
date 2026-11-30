@@ -48,4 +48,18 @@ class AuditFixesTest {
         assertEquals(Category.DOCUMENTS, FileUtils.categoryOf("app.ts", "text/typescript"))
         assertEquals(Category.VIDEOS, FileUtils.categoryOf("stream.ts", "video/mp2t"))
     }
+
+    @Test fun sameSiteCountsSubdomainsButNotOtherSites() {
+        assertTrue(com.ziribrowser.download.sameSite("www.example.com", "dl.example.com"))
+        assertTrue(com.ziribrowser.download.sameSite("example.com", "cdn.example.com"))
+        assertTrue(com.ziribrowser.download.sameSite("a.example.co.uk", "b.example.co.uk"))
+        assertFalse(com.ziribrowser.download.sameSite("example.com", "evil.com"))
+        assertFalse(com.ziribrowser.download.sameSite("a.example.co.uk", "b.other.co.uk"))
+        assertFalse(com.ziribrowser.download.sameSite("example.com.evil.net", "example.com"))
+        assertFalse(com.ziribrowser.download.sameSite("a.blogspot.com", "b.blogspot.com"))
+        assertTrue(com.ziribrowser.download.sameSite("www.a.blogspot.com", "cdn.a.blogspot.com"))
+        assertFalse(com.ziribrowser.download.sameSite("a.gob.mx", "b.gob.mx"))
+        assertFalse(com.ziribrowser.download.sameSite("192.168.1.5", "10.9.1.5"))
+        assertTrue(com.ziribrowser.download.sameSite("192.168.1.5", "192.168.1.5"))
+    }
 }

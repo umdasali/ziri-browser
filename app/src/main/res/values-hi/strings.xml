@@ -661,4 +661,10 @@
     <string name="tabs_open_count">%d खुले</string>
     <string name="n_downloading">%d डाउनलोड हो रहे हैं</string>
     <string name="could_harm_device">%s आपके डिवाइस को नुकसान पहुँचा सकती है। केवल भरोसेमंद स्रोतों की फ़ाइलें खोलें।</string>
+    <string name="pw_unlock_unavailable">फ़िंगरप्रिंट, चेहरा या स्क्रीन लॉक अभी उपलब्ध नहीं है, इसलिए Ziri पूछ नहीं सकता। दोबारा कोशिश करें, या पासवर्ड सेटिंग्स में "पहले अनलॉक करने को कहें" बंद करें।</string>
+    <string name="clear_unfinished_text">विफल या रुके हुए डाउनलोड: %1$d। इन्हें और इनकी अधूरी फ़ाइलों को हटा दिया जाएगा।</string>
+    <string name="storage_free">%1$s खाली</string>
+    <string name="size_from_host">%2$s से %1$s</string>
+    <string name="from_host">%1$s से</string>
+    <string name="already_in_downloads_named">%1$s पहले से आपके डाउनलोड में है।</string>
 </resources>

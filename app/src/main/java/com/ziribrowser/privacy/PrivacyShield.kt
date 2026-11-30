@@ -67,7 +67,9 @@ var nav=Navigator.prototype;
 def(nav,'hardwareConcurrency',[4,6,8][hash(SEED+site+'c')%3]);
 def(nav,'deviceMemory',[4,8][hash(SEED+site+'m')%2]);
 def(nav,'languages',['en-US','en']);def(nav,'language','en-US');
-def(nav,'getBattery',undefined);def(nav,'connection',undefined);
+// Removed, not set to undefined: a page that checks \"'getBattery' in navigator\" then falls back cleanly instead of calling undefined.
+// userAgentData goes too: it would hand out the real device model and Android version that the reduced user-agent string hides.
+['getBattery','connection','userAgentData'].forEach(function(k){try{delete nav[k]}catch(e){}});
 function noise(d){for(var i=0;i<d.length;i+=4){var x=Math.imul((i>>2)^base,2246822519);x^=x>>>13;x=Math.imul(x,3266489917);x^=x>>>16;if((x>>>0)%250===0){d[i+((x>>>8)%3)]^=1;}}}
 var cp=HTMLCanvasElement.prototype,toURL=cp.toDataURL,toBlob=cp.toBlob;
 var g2=CanvasRenderingContext2D.prototype,origGet=g2.getImageData;

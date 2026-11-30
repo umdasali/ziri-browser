@@ -90,10 +90,11 @@ class BlockingManager(
                 try { load() } catch (e: Exception) {
                     // A damaged downloaded list: drop it and use the copy built into the app.
                     runCatching { dir.listFiles()?.forEach { it.delete() } }
-                    runCatching { load() }
+                    // Only a load that really failed starts the cool-down. Finding blocking switched off is not a failure, and must not
+                    // keep blocking off for a minute after the person turns it back on.
+                    if (runCatching { load() }.isFailure) failedAt = System.currentTimeMillis()
                 }
             } finally {
-                if (ads == null) failedAt = System.currentTimeMillis()
                 loading = false
                 latch.countDown()
             }

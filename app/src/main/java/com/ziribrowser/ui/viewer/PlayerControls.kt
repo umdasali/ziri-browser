@@ -269,17 +269,28 @@ internal fun SeekPreview(item: PlayItem?, fraction: Float?, durationMs: Long) {
     if (item == null || item.downloadId != null || durationMs <= 0) return
     if (item.mime?.startsWith("audio/") == true) return
     // Opened only when the bar is first dragged, and off the main thread: setDataSource can take a long time on slow storage.
-    var retriever by remember(item.uri) { mutableStateOf<android.media.MediaMetadataRetriever?>(null) }
-    DisposableEffect(item.uri) { onDispose { runCatching { retriever?.release() } } }
+    // The reader is made and used on the IO thread while the screen may close at any moment: the lock and the flag make sure it is released exactly
+    // once, and never while a frame is being decoded (the release itself runs on a background thread so closing the screen never waits).
+    class Reader { var r: android.media.MediaMetadataRetriever? = null; @Volatile var closed = false }
+    val reader = remember(item.uri) { Reader() }
+    DisposableEffect(item.uri) {
+        onDispose {
+            reader.closed = true
+            Thread { synchronized(reader) { runCatching { reader.r?.release() }; reader.r = null } }.start()
+        }
+    }
     var frame by remember(item.uri) { mutableStateOf<android.graphics.Bitmap?>(null) }
     LaunchedEffect(fraction) {
         val f = fraction ?: return@LaunchedEffect
         delay(120) // wait for the finger to settle so we don't decode on every pixel
         frame = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            if (retriever == null) retriever = runCatching { android.media.MediaMetadataRetriever().apply { setDataSource(context, item.uri) } }.getOrNull()
-            runCatching {
-                retriever?.getScaledFrameAtTime((f * durationMs * 1000).toLong(), android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 320, 180)
-            }.getOrNull()
+            synchronized(reader) {
+                if (reader.closed) return@synchronized null
+                if (reader.r == null) reader.r = runCatching { android.media.MediaMetadataRetriever().apply { setDataSource(context, item.uri) } }.getOrNull()
+                runCatching {
+                    reader.r?.getScaledFrameAtTime((f * durationMs * 1000).toLong(), android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 320, 180)
+                }.getOrNull()
+            }
         } ?: frame
     }
     val bmp = frame

@@ -52,14 +52,13 @@ fun DownloadPrompts(container: AppContainer, onOpenViewer: (Long) -> Unit = {}) 
         val name = edited.ifBlank { originalName }
         // A changed name is passed on as the file's title; the engine keeps the right extension.
         val named = if (name != originalName) req.copy(title = name.substringBeforeLast('.', name)) else req
-        val size = if (req.contentLength > 0) " (${FileUtils.formatBytes(req.contentLength)})" else ""
         AlertDialog(
             onDismissRequest = { container.clearPendingDownload() },
             title = { Text(stringResource(R.string.download_file)) },
             text = {
                 androidx.compose.foundation.layout.Column {
                     androidx.compose.material3.OutlinedTextField(edited, { edited = it }, singleLine = true, label = { Text(stringResource(R.string.file_name)) }, modifier = Modifier.fillMaxWidth())
-                    Text("$size from ${UrlUtils.host(req.url)}".trim(), style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                    Text(if (req.contentLength > 0) stringResource(R.string.size_from_host, FileUtils.formatBytes(req.contentLength), UrlUtils.host(req.url)) else stringResource(R.string.from_host, UrlUtils.host(req.url)), style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                 }
             },
             confirmButton = {
@@ -80,7 +79,7 @@ fun DownloadPrompts(container: AppContainer, onOpenViewer: (Long) -> Unit = {}) 
         AlertDialog(
             onDismissRequest = { duplicate = null },
             title = { Text(stringResource(R.string.already_downloaded)) },
-            text = { Text("${existing.filename} is already in your downloads.") },
+            text = { Text(stringResource(R.string.already_in_downloads_named, existing.filename)) },
             confirmButton = { TextButton({ duplicate = null; start(req, true) }) { Text(stringResource(R.string.download_again)) } },
             dismissButton = { TextButton({ duplicate = null }) { Text(stringResource(R.string.cancel)) } },
         )

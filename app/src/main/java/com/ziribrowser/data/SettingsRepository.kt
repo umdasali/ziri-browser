@@ -366,8 +366,9 @@ class SettingsRepository(private val context: Context) {
     /** Adds a site, or updates its title if the URL is already pinned. */
     suspend fun addQuickAccess(item: QuickAccessItem) {
         context.dataStore.edit { p ->
-            val list = decode(p[quickKey]).filterNot { it.url == item.url }
-            p[quickKey] = encode(list + item)
+            val cur = decode(p[quickKey])
+            // Already pinned: update it where it is, so the person's order isn't shuffled.
+            p[quickKey] = encode(if (cur.any { it.url == item.url }) cur.map { if (it.url == item.url) item else it } else cur + item)
         }
     }
 
@@ -375,7 +376,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun replaceQuickAccess(old: QuickAccessItem, new: QuickAccessItem) {
         context.dataStore.edit { p ->
             val list = decode(p[quickKey])
-            p[quickKey] = encode(list.map { if (it.url == old.url) new else it })
+            // If the new address is already another tile, they merge into one (a duplicate would be removed together with the original).
+            p[quickKey] = encode(list.map { if (it.url == old.url) new else it }.distinctBy { it.url })
         }
     }
 

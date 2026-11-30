@@ -662,4 +662,10 @@
     <string name="tabs_open_count">%d open</string>
     <string name="n_downloading">%d downloading</string>
     <string name="could_harm_device">%s could harm your device. Only open files from sources you trust.</string>
+    <string name="pw_unlock_unavailable">Fingerprint, face or screen lock isn\'t available right now, so Ziri can\'t ask. Try again, or turn off "Ask to unlock first" in Passwords settings.</string>
+    <string name="clear_unfinished_text">Failed or paused downloads: %1$d. These and their partial files will be removed.</string>
+    <string name="storage_free">%1$s free</string>
+    <string name="size_from_host">%1$s from %2$s</string>
+    <string name="from_host">From %1$s</string>
+    <string name="already_in_downloads_named">%1$s is already in your downloads.</string>
 </resources>

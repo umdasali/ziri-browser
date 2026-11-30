@@ -46,4 +46,26 @@ class BookmarkIoTest {
         assertTrue(BookmarkIo.parseHtml("not bookmarks at all").isEmpty())
         assertTrue(BookmarkIo.parseHtml("").isEmpty())
     }
+
+    @Test fun `import keeps a bookmark whose favicon attribute is very long`() {
+        val icon = "data:image/png;base64," + "A".repeat(40_000)
+        val html = """<DL><p><DT><A HREF="https://big.example" ADD_DATE="1" ICON="$icon">Big icon</A><DT><A HREF="https://small.example">Small</A></DL><p>"""
+        val urls = BookmarkIo.parseHtml(html).map { it.url }
+        assertEquals(listOf("https://big.example", "https://small.example"), urls)
+    }
+
+    @Test fun `import decodes numeric and named entities`() {
+        val html = """<DL><p><DT><A HREF="https://e.example/?a=1&amp;b=2">It&#39;s &#x41; &apos;test&apos;</A></DL><p>"""
+        val b = BookmarkIo.parseHtml(html).single()
+        assertEquals("https://e.example/?a=1&b=2", b.url)
+        assertEquals("It's A 'test'", b.title)
+    }
+
+    @Test fun `import keeps the dates in the file and the file order`() {
+        val html = """<DL><p><DT><A HREF="https://a.example" ADD_DATE="1700000000">A</A><DT><A HREF="https://b.example">B</A><DT><A HREF="https://c.example">C</A></DL>"""
+        val list = BookmarkIo.parseHtml(html)
+        assertEquals(1_700_000_000_000L, list[0].createdAt)
+        // No date in the file: the first link stays the newest, so a newest-first list shows the file's own order.
+        assertTrue(list[1].createdAt > list[2].createdAt)
+    }
 }

@@ -661,4 +661,10 @@
     <string name="tabs_open_count">%d திறந்துள்ளன</string>
     <string name="n_downloading">%d பதிவிறக்கப்படுகின்றன</string>
     <string name="could_harm_device">%s உங்கள் சாதனத்திற்குத் தீங்கு விளைவிக்கலாம். நம்பகமான மூலங்களின் கோப்புகளை மட்டும் திறக்கவும்.</string>
+    <string name="pw_unlock_unavailable">கைரேகை, முகம் அல்லது திரைப் பூட்டு இப்போது கிடைக்கவில்லை, எனவே Ziri கேட்க முடியாது. மீண்டும் முயலவும், அல்லது கடவுச்சொல் அமைப்புகளில் "முதலில் திறக்கச் சொல்" என்பதை அணைக்கவும்.</string>
+    <string name="clear_unfinished_text">தோல்வியடைந்த அல்லது இடைநிறுத்தப்பட்ட பதிவிறக்கங்கள்: %1$d. இவையும் அவற்றின் முழுமையற்ற கோப்புகளும் அகற்றப்படும்.</string>
+    <string name="storage_free">%1$s காலி</string>
+    <string name="size_from_host">%2$s இலிருந்து %1$s</string>
+    <string name="from_host">%1$s இலிருந்து</string>
+    <string name="already_in_downloads_named">%1$s ஏற்கனவே உங்கள் பதிவிறக்கங்களில் உள்ளது.</string>
 </resources>

@@ -104,7 +104,9 @@ fun ZiriNavHost(container: AppContainer) {
 
     fun openBrowser() = nav.navigate("browser") { popUpTo("home"); launchSingleTop = true }
 
-    val onboardingDone by container.onboardingDone.collectAsStateWithLifecycle(true)
+    // null until the first answer arrives: neither the bar nor the welcome screen shows before we know which one is right.
+    val onboardingState by container.onboardingDone.collectAsStateWithLifecycle(null)
+    val onboardingDone = onboardingState == true
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val showBar = onboardingDone && route != null && route != "browser" && route?.startsWith("viewer") != true && route?.startsWith("play") != true
     val hazeState = rememberHazeState()
@@ -192,7 +194,7 @@ fun ZiriNavHost(container: AppContainer) {
                     }
                 }
 
-                if (!onboardingDone) com.ziribrowser.ui.onboarding.OnboardingScreen { picked ->
+                if (onboardingState == false) com.ziribrowser.ui.onboarding.OnboardingScreen { picked ->
                     scope.launch { container.settings.finishOnboarding(picked) }
                 }
 

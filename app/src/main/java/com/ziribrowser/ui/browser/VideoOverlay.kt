@@ -76,13 +76,16 @@ fun FullscreenVideo(container: AppContainer, video: View, onExit: () -> Unit) {
     val inPip by container.pipMode.collectAsStateWithLifecycle()
 
     // ---- orientation: landscape by default for wide video, with a rotate toggle ---------------
-    var landscape by remember { mutableStateOf(true) }
-    var orientationChosen by remember { mutableStateOf(false) }
+    // Not decided until the video's shape is known (so a portrait video never flips to landscape and back); if the page doesn't tell
+    // (a video inside another site's frame), landscape is used after a moment, and the rotate button is there to change it.
+    var landscape by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(st.width, st.height) {
-        if (!orientationChosen && st.width > 0 && st.height > 0) { landscape = st.width >= st.height; orientationChosen = true }
+        if (landscape == null && st.width > 0 && st.height > 0) landscape = st.width >= st.height
     }
+    LaunchedEffect(Unit) { delay(1500); if (landscape == null) landscape = true }
     LaunchedEffect(landscape) {
-        activity?.requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        val l = landscape ?: return@LaunchedEffect
+        activity?.requestedOrientation = if (l) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
     }
     DisposableEffect(Unit) {
         onDispose {
@@ -116,7 +119,11 @@ fun FullscreenVideo(container: AppContainer, video: View, onExit: () -> Unit) {
             factory = { _ -> (video.parent as? ViewGroup)?.removeView(video); video },
             modifier = Modifier.fillMaxSize().videoGestures(
                 enabled = !inPip,
-                onTouch = { lastTouch = System.currentTimeMillis() },
+                onTouch = {
+                    lastTouch = System.currentTimeMillis()
+                    // The hardware volume keys may have moved it since the last drag: start from where it really is.
+                    volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                },
                 onDoubleTap = { right ->
                     controller.seekBy(if (right) 10.0 else -10.0)
                     hud = if (right) "+10 s" else "−10 s"
@@ -146,7 +153,7 @@ fun FullscreenVideo(container: AppContainer, video: View, onExit: () -> Unit) {
             Box(Modifier.align(Alignment.TopEnd).safeEdges(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal + androidx.compose.foundation.layout.WindowInsetsSides.Top).padding(12.dp).fadeVisible(controlsVisible)) {
                 GlassSurface(shape = CircleShape, strong = true) {
                     Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton({ landscape = !landscape; lastTouch = System.currentTimeMillis() }) { Icon(Icons.Rounded.ScreenRotation, stringResource(R.string.rotate_screen)) }
+                        IconButton({ landscape = landscape != true; lastTouch = System.currentTimeMillis() }) { Icon(Icons.Rounded.ScreenRotation, stringResource(R.string.rotate_screen)) }
                         Box {
                             TextButton({ speedMenu = true; lastTouch = System.currentTimeMillis() }) {
                                 Text("${speedLabel(st.rate)}×", fontWeight = FontWeight.Bold)

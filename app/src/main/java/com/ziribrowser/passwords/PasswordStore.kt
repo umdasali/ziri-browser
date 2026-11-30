@@ -26,7 +26,13 @@ class PasswordStore(private val dao: CredentialDao, private val box: SecretBox) 
         dao.insert(CredentialEntity(origin = origin, username = username, secret = box.seal(password)))
     }
 
-    suspend fun update(id: Long, username: String, password: String) = dao.update(id, username, box.seal(password))
+    /** Saves an edit. If another login for the same site already uses [username], that one takes the new password and this row goes (no duplicates). */
+    suspend fun update(id: Long, username: String, password: String) {
+        val sealed = box.seal(password)
+        val me = dao.get(id) ?: return
+        val twin = dao.forOrigin(me.origin).firstOrNull { it.id != id && it.username == username }
+        if (twin != null) { dao.update(twin.id, username, sealed); dao.delete(id) } else dao.update(id, username, sealed)
+    }
     suspend fun delete(id: Long) = dao.delete(id)
     suspend fun deleteAll() = dao.deleteAll()
     suspend fun markUsed(id: Long) = dao.touch(id)

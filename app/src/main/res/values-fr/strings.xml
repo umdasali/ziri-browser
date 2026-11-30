@@ -664,4 +664,10 @@
     <string name="tabs_open_count">%d ouverts</string>
     <string name="n_downloading">%d téléchargements en cours</string>
     <string name="could_harm_device">%s pourrait endommager votre appareil. N\'ouvrez que des fichiers de sources fiables.</string>
+    <string name="pw_unlock_unavailable">L\'empreinte, le visage ou le verrouillage d\'écran n\'est pas disponible pour l\'instant, Ziri ne peut donc pas le demander. Réessayez ou désactivez « Demander le déverrouillage d\'abord » dans les réglages des mots de passe.</string>
+    <string name="clear_unfinished_text">Téléchargements échoués ou en pause : %1$d. Ils seront supprimés avec leurs fichiers partiels.</string>
+    <string name="storage_free">%1$s libres</string>
+    <string name="size_from_host">%1$s depuis %2$s</string>
+    <string name="from_host">Depuis %1$s</string>
+    <string name="already_in_downloads_named">%1$s est déjà dans vos téléchargements.</string>
 </resources>

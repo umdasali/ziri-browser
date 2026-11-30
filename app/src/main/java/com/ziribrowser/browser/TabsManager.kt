@@ -103,7 +103,11 @@ data class PermissionPrompt(
 enum class MediaKind { VIDEO, AUDIO, STREAM }
 
 /** A video, audio file or stream the page loaded, which Ziri can offer to download. */
-data class DetectedMedia(val url: String, val kind: MediaKind, val ext: String)
+data class DetectedMedia(
+    val url: String, val kind: MediaKind, val ext: String,
+    /** The Referer and User-Agent the page's own player used to ask for this file. Many hosts answer 403 unless the same ones come back. */
+    val referer: String = "", val userAgent: String = "",
+)
 
 /** A long-pressed link or image. */
 data class HitTarget(val linkUrl: String?, val imageUrl: String?)
@@ -155,6 +159,12 @@ class TabsManager(
     /** Tor connection state, shown on Tor tabs while connecting. */
     val torState: StateFlow<com.ziribrowser.tor.TorState> get() = tor.state
     val torWanted: Boolean get() = tor.wanted
+    /** Called when the last Tor tab has closed, so downloads started from it stop rather than go direct. */
+    @Volatile var onTorStopped: (() -> Unit)? = null
+
+    /** Keeps Tor up without a Tor tab: while a download that came from one is being confirmed or is running. */
+    private val _torKeep = MutableStateFlow(false)
+    fun setTorKeepAlive(on: Boolean) { _torKeep.value = on }
     fun retryTor() = tor.retry()
 
     // ---- privacy shield -----------------------------------------------------------------------------
@@ -184,9 +194,10 @@ class TabsManager(
             }.isSuccess
         }
         // The script is what switches WebRTC off in Tor tabs (its UDP traffic would bypass Tor and reveal the real address).
-        // Without it a Tor tab must not load anything.
+        // Without it a Tor tab must not load anything. The same goes for a Tor tab that couldn't get its own cookie profile:
+        // on the shared jar a Tor visit could be tied to the normal browsing identity.
         if (isTor) {
-            if (installed) torUnsafe.remove(wv) else {
+            if (installed && tab(id)?.isolated == true) torUnsafe.remove(wv) else {
                 torUnsafe.add(wv)
                 update(id) { it.copy(error = com.ziribrowser.ziriString(com.ziribrowser.R.string.tor_shield_unavailable)) }
             }
@@ -232,14 +243,14 @@ class TabsManager(
 
     private fun guessType(r: WebResourceRequest): Int = RequestType.guess(r.url.path.orEmpty(), r.requestHeaders["Accept"].orEmpty())
 
-    private fun sniff(id: String, url: String) {
+    private fun sniff(id: String, url: String, requestHeaders: Map<String, String> = emptyMap()) {
         if (!UrlUtils.isHttp(url)) return
         val host = UrlUtils.rawHost(url).lowercase()
         // YouTube serves video in separate, protected chunks that can't be saved as one file.
         if (host.endsWith("googlevideo.com")) return
         val ext = url.substringBefore('?').substringBefore('#').substringAfterLast('.', "").lowercase()
         val kind = mediaTypes[ext] ?: return
-        addMedia(id, DetectedMedia(url, kind, ext))
+        addMedia(id, DetectedMedia(url, kind, ext, requestHeaders.entries.firstOrNull { it.key.equals("Referer", true) }?.value.orEmpty(), requestHeaders.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value.orEmpty()))
     }
 
     private fun addMedia(id: String, m: DetectedMedia) {
@@ -315,7 +326,8 @@ class TabsManager(
 
     /** Empties the WebView HTTP cache. Call on the main thread. */
     fun clearCache() {
-        val existing = webViews.values.firstOrNull()
+        // A normal tab's WebView: a private or Tor one belongs to another profile, so clearing through it would miss the normal cache.
+        val existing = webViews.entries.firstOrNull { tab(it.key)?.isPrivate == false }?.value
         val wv = existing ?: WebView(MutableContextWrapper(webContext(appContext)))
         wv.clearCache(true)
         if (existing == null) wv.destroy()
@@ -397,7 +409,10 @@ class TabsManager(
         scope.launch { runCatching { historyDao.prune(System.currentTimeMillis() - 180L * 24 * 3600 * 1000) } } // keep six months
         // Tor runs only while at least one Tor tab is open.
         scope.launch {
-            _tabs.map { list -> list.any { it.isTor } }.distinctUntilChanged().collect { want -> withContext(Dispatchers.Main) { tor.setWanted(want) } }
+            kotlinx.coroutines.flow.combine(_tabs.map { list -> list.any { it.isTor } }, _torKeep) { tab, keep -> tab || keep }.distinctUntilChanged().collect { want ->
+                withContext(Dispatchers.Main) { tor.setWanted(want) }
+                if (!want) onTorStopped?.invoke()
+            }
         }
         // A private session never survives the process: wipe leftovers if the app was killed with private tabs open.
         PrivateProfile.clear()
@@ -459,7 +474,10 @@ class TabsManager(
         _tabs.value = rest
         if (_activeId.value == id) {
             // A tab opened from a link returns to the tab it came from; any other tab hands over to its neighbour.
-            _activeId.value = rest.firstOrNull { it.id == closed.openerId }?.id ?: rest.getOrNull(minOf(idx, rest.lastIndex))?.id
+            // Closing a normal tab must never land on a private one (that would show private pages without being asked).
+            val pool = if (closed.isPrivate) rest else rest.filter { !it.isPrivate }
+            _activeId.value = pool.firstOrNull { it.id == closed.openerId }?.id
+                ?: pool.firstOrNull { rest.indexOf(it) >= idx }?.id ?: pool.lastOrNull()?.id
         }
         destroy(id, wipe = closed.isPrivate)
         // Last private tab gone: drop the whole private session.
@@ -490,6 +508,7 @@ class TabsManager(
     }
 
     private fun destroy(id: String, wipe: Boolean = false) {
+        sslRefused.remove(id)
         passwords.forget(id)
         runCatching { shieldScripts.remove(id)?.remove() }
         webViews.remove(id)?.apply {
@@ -536,7 +555,8 @@ class TabsManager(
         val host = UrlUtils.rawHost(url)
         if (host in httpFallbackHosts) return url
         // The site bounced us from https back to http: stop upgrading it rather than loop forever.
-        if (upgrades[id]?.second == https) { httpFallbackHosts += host; upgrades.remove(id); return url }
+        // In HTTPS-only mode the host is NOT allowed silently: the plain-http page then meets the warning like any other.
+        if (upgrades[id]?.second == https) { if (!httpsOnly) httpFallbackHosts += host; upgrades.remove(id); return url }
         upgrades[id] = url to https
         return https
     }
@@ -582,8 +602,12 @@ class TabsManager(
     private fun cancelSsl(id: String) { sslHandlers.remove(id)?.cancel() }
 
     /** "Back to safety": refuse the certificate and leave the page. */
+    /** Tabs where the person just refused a certificate: the failed load that follows is their choice, not "this site has no HTTPS" or an error. */
+    private val sslRefused: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
+
     fun sslBack(id: String) {
         upgrades.remove(id)
+        sslRefused.add(id)
         cancelSsl(id)
         val bad = tab(id)?.url
         update(id) { it.copy(sslProblem = null, loading = false) }
@@ -773,13 +797,19 @@ class TabsManager(
         wv.webChromeClient = chromeClient(state.id)
         wv.setDownloadListener { url, ua, disposition, mime, length ->
             val t = tab(state.id)
+            if (t?.isTor == true) setTorKeepAlive(true) // before the tab may close below, so Tor isn't shut down under the download prompt
             onDownload(
                 DownloadRequest(
                     url = url, userAgent = ua, contentDisposition = disposition, mimeType = mime,
-                    contentLength = length, cookie = PrivateProfile.cookieFor(url, t?.isPrivate == true, t?.isTor == true),
+                    contentLength = length, cookie = PrivateProfile.cookieFor(url, t?.isPrivate == true, t?.isTor == true), viaTor = t?.isTor == true,
                     referer = t?.url.orEmpty(), isPrivate = t?.isPrivate == true,
                 ),
             )
+            // A tab opened only to fetch a file (a link in a new tab, a link from another app) never showed a page: don't leave it behind as an
+            // untitled tab. The download prompt belongs to the app, not to the tab, so it stays.
+            // (A page that merely has no title yet is not "never showed a page": it has an address, so it stays.)
+            val neverShowedPage = wv.url.let { it == null || it == "about:blank" || it.isEmpty() }
+            if (t != null && !wv.canGoBack() && t.title.isBlank() && neverShowedPage) scope.launch(Dispatchers.Main) { closeTab(state.id) }
         }
         wv.setOnLongClickListener {
             val r = wv.hitTestResult
@@ -826,7 +856,8 @@ class TabsManager(
             val host = request.url.host
             // A refused or failed certificate on the secure address is not "this site has no HTTPS": never fall back to http after one.
             val sslFailure = error.errorCode == android.webkit.WebViewClient.ERROR_FAILED_SSL_HANDSHAKE
-            if (tried != null && !sslFailure && request.url.scheme == "https" && host != null && host.equals(UrlUtils.rawHost(tried.first), ignoreCase = true)) {
+            if (sslFailure && sslRefused.remove(id)) { update(id) { it.copy(loading = false) }; return } // they said no: nothing to fall back to, nothing to report
+            if (tried != null && request.url.scheme == "https" && host != null && host.equals(UrlUtils.rawHost(tried.first), ignoreCase = true)) {
                 // The site has no working HTTPS: open the http version, but say so.
                 upgrades.remove(id)
                 if (gateInsecure(id, tried.first)) return
@@ -840,7 +871,7 @@ class TabsManager(
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
             val url = request.url.toString()
-            sniff(id, url)
+            sniff(id, url, request.requestHeaders)
             // Never touch the page itself, only what it pulls in.
             if (!request.isForMainFrame && UrlUtils.isHttp(url)) {
                 val kind = blocker.decide(url, tab(id)?.url.orEmpty(), guessType(request))

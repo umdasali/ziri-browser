@@ -91,19 +91,21 @@ private fun MediaRow(container: AppContainer, tab: TabState, m: DetectedMedia, o
     val alreadyInYourDownloadsText = stringResource(R.string.already_in_your_downloads)
     val scope = rememberCoroutineScope()
     val cookie = remember(m.url) { PrivateProfile.cookieFor(m.url, tab.isPrivate, tab.isTor) }
-    val ua = remember { WebSettings.getDefaultUserAgent(context) }
+    // Ask for the file the way the page's own player did (its Referer and User-Agent), not as an app: that is what hosts that answer 403 look at.
+    val ua = remember(m.url) { m.userAgent.ifEmpty { WebSettings.getDefaultUserAgent(context) } }
+    val referer = m.referer.ifEmpty { tab.url }
     val live by container.downloads.live.collectAsStateWithLifecycle()
     var startedId by remember(m.url) { mutableLongStateOf(-1L) }
 
     val info by produceState<MediaInfo?>(null, m.url) {
         value = if (m.kind == MediaKind.STREAM) {
-            val plan = container.downloads.probeStream(m.url, cookie, ua, tab.url)
+            val plan = container.downloads.probeStream(m.url, cookie, ua, referer)
             plan.fold(
                 onSuccess = { p -> MediaInfo(ziriString(R.string.stream, duration(p.totalSeconds)), usable = true) },
                 onFailure = { e -> MediaInfo(ziriString(R.string.can_t_be_saved), usable = false, problem = e.message) },
             )
         } else {
-            val p = container.downloads.probe(m.url, cookie, ua, tab.url)
+            val p = container.downloads.probe(m.url, cookie, ua, referer)
             when {
                 p == null -> MediaInfo(m.ext.uppercase(), usable = true)
                 p.mime?.startsWith("text/") == true || p.mime?.startsWith("image/") == true -> MediaInfo("", usable = false)
@@ -121,8 +123,8 @@ private fun MediaRow(container: AppContainer, tab: TabState, m: DetectedMedia, o
     fun start(watch: Boolean) {
         scope.launch {
             val req = DownloadRequest(
-                url = m.url, userAgent = ua, cookie = cookie, referer = tab.url, title = tab.title.ifBlank { null },
-                mimeType = i?.mime, contentLength = i?.length ?: -1, isPrivate = tab.isPrivate,
+                url = m.url, userAgent = ua, cookie = cookie, referer = referer, title = tab.title.ifBlank { null },
+                mimeType = i?.mime, contentLength = i?.length ?: -1, isPrivate = tab.isPrivate, viaTor = tab.isTor,
             )
             when (val r = container.downloads.enqueue(req)) {
                 is EnqueueResult.Started -> { startedId = r.id; if (watch) onOpenViewer(r.id) else Toast.makeText(context, downloadingText, Toast.LENGTH_SHORT).show() }

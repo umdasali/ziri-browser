@@ -95,7 +95,7 @@ fun HomeScreen(container: AppContainer, onOpenBrowser: () -> Unit, onNavigate: (
     val quick by container.settings.quickAccess.collectAsStateWithLifecycle(emptyList())
     val tabs by container.tabs.tabs.collectAsStateWithLifecycle()
     val activeId by container.tabs.activeId.collectAsStateWithLifecycle()
-    val bookmarks by remember { container.db.bookmarks().search("") }.collectAsStateWithLifecycle(emptyList())
+    val bookmarks by remember { container.db.bookmarks().recent() }.collectAsStateWithLifecycle(emptyList())
     val interests by container.settings.interests.collectAsStateWithLifecycle(emptySet())
     val showFeed by container.settings.showFeed.collectAsStateWithLifecycle(true)
     val articles by container.feed.articles.collectAsStateWithLifecycle()
@@ -419,7 +419,9 @@ private fun QuickAccessDialog(
     var title by remember { mutableStateOf(initial?.title.orEmpty()) }
     var url by remember { mutableStateOf(initial?.url.orEmpty()) }
     var nameTouched by remember { mutableStateOf(initial != null) }
-    val normalized = url.trim().let { if (it.isEmpty() || UrlUtils.isHttp(it)) it else "https://$it" }
+    // Only a bare address gets https:// in front. Something that already has another scheme (ftp://x, javascript:...) stays as typed, and so is not valid.
+    val schemeRe = remember { Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:(?!\\d)") }
+    val normalized = url.trim().let { if (it.isEmpty() || UrlUtils.isHttp(it) || schemeRe.containsMatchIn(it)) it else "https://$it" }
     val valid = UrlUtils.isHttp(normalized) && normalized.substringAfter("://").isNotBlank()
 
     // Check the site as it is typed: read its title, description, image and icon from its own meta tags.

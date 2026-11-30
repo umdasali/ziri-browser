@@ -82,4 +82,10 @@ class UrlUtilsTest {
         assertFalse(UrlUtils.isLocalHost("example.com"))
         assertFalse(UrlUtils.isLocalHost("myhost10.example.org"))
     }
+
+    @Test fun `https upgrade also works for addresses java net URI rejects`() {
+        assertEquals("https://example.com/a|b", UrlUtils.upgradeToHttps("http://example.com/a|b"))
+        assertEquals(null, UrlUtils.upgradeToHttps("http://example.com:8080/a|b"))
+        assertEquals(null, UrlUtils.upgradeToHttps("http://192.168.1.2/a|b"))
+    }
 }

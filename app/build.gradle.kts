@@ -15,8 +15,8 @@ android {
         // 29+ so downloads use scoped storage (MediaStore) instead of legacy storage permissions.
         minSdk = 29
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.1.3"
+        versionCode = 6
+        versionName = "0.1.5"
     }
 
     // Release signing: put the details in keystore.properties (kept out of git, see keystore.properties.example).
@@ -99,6 +99,8 @@ dependencies {
     implementation(libs.androidx.biometric)
     // biometric 1.1.0 brings an old Fragment that breaks the Activity Result APIs; this keeps a current one.
     implementation(libs.androidx.fragment)
+    // Pull-to-refresh around the page: the classic, WebView-proof one (Compose's own pull gesture never reached its threshold over a WebView).
+    implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.media3.session)
     implementation(libs.tor.android)
     implementation(libs.jtorctl)

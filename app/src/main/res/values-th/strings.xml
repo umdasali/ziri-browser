@@ -658,4 +658,10 @@
     <string name="tabs_open_count">เปิดอยู่ %d</string>
     <string name="n_downloading">กำลังดาวน์โหลด %d</string>
     <string name="could_harm_device">%s อาจเป็นอันตรายต่ออุปกรณ์ของคุณ เปิดเฉพาะไฟล์จากแหล่งที่เชื่อถือได้</string>
+    <string name="pw_unlock_unavailable">ลายนิ้วมือ ใบหน้า หรือการล็อกหน้าจอไม่พร้อมใช้งานในขณะนี้ Ziri จึงถามไม่ได้ ลองอีกครั้ง หรือปิด "ขอปลดล็อกก่อน" ในการตั้งค่ารหัสผ่าน</string>
+    <string name="clear_unfinished_text">ดาวน์โหลดที่ล้มเหลวหรือหยุดชั่วคราว: %1$d รายการ ระบบจะลบรายการเหล่านี้และไฟล์ที่ไม่สมบูรณ์</string>
+    <string name="storage_free">ว่าง %1$s</string>
+    <string name="size_from_host">%1$s จาก %2$s</string>
+    <string name="from_host">จาก %1$s</string>
+    <string name="already_in_downloads_named">%1$s อยู่ในรายการดาวน์โหลดของคุณแล้ว</string>
 </resources>

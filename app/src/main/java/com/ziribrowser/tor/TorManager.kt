@@ -59,8 +59,16 @@ class TorManager(private val app: Application, private val scope: CoroutineScope
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) { service = (binder as TorService.LocalBinder).service }
-        override fun onServiceDisconnected(name: ComponentName) { service = null }
+        override fun onServiceDisconnected(name: ComponentName) {
+            // Android ended the Tor service (memory pressure). It comes back through BIND_AUTO_CREATE and bootstraps again, possibly on another
+            // port, so nothing may keep pointing at the old one: the loop below notices `service == null` and goes back to waiting.
+            service = null
+        }
     }
+
+    /** Bumped on every start/stop so a late callback from an earlier run can't change the state of a later one. */
+    @Volatile private var generation = 0
+    @Volatile private var stoppedAt = 0L
 
     /** Turns Tor on or off; call when the first Tor tab opens and the last one closes. */
     fun setWanted(on: Boolean) {
@@ -73,8 +81,16 @@ class TorManager(private val app: Application, private val scope: CoroutineScope
 
     private fun start() {
         if (!proxySupported) { _state.value = TorState.Failed("This device's web engine can't route pages through Tor."); return }
+        val gen = ++generation
         _state.value = TorState.Starting
-        setWebProxy(DEAD_PORT) // nothing can leak while Tor is still connecting
+        // Nothing can leak while Tor is still connecting. If this can't be applied, there is no safe way to go on: fail instead of loading directly.
+        setWebProxy(DEAD_PORT) { ok -> if (!ok && gen == generation) { _state.value = TorState.Failed(ziriString(R.string.tor_shield_unavailable)); job?.cancel() } }
+        // A service that was just stopped is still shutting down; starting the new one on top of it lets the old one's cleanup kill the new daemon.
+        val wait = (RESTART_GAP_MS - (System.currentTimeMillis() - stoppedAt)).coerceAtLeast(0)
+        main.postDelayed({ if (wanted && gen == generation) launchService(gen) }, wait)
+    }
+
+    private fun launchService(gen: Int) {
         runCatching {
             val i = Intent(app, TorService::class.java)
             app.startService(i)
@@ -82,33 +98,48 @@ class TorManager(private val app: Application, private val scope: CoroutineScope
         }.onFailure { _state.value = TorState.Failed(ziriString(R.string.tor_couldn_t_start, it.message.orEmpty())); return }
         job?.cancel()
         job = scope.launch(Dispatchers.IO) {
-            val started = System.currentTimeMillis()
-            while (wanted) {
+            var started = System.currentTimeMillis()
+            var livePort = 0 // the port the web engine currently uses, 0 while it is on the dead one
+            while (wanted && gen == generation) {
                 val svc = service
-                if (svc != null) {
+                if (svc == null) {
+                    if (livePort != 0) { // the service went away after Ready: park the web engine again and wait for the new one
+                        livePort = 0; started = System.currentTimeMillis()
+                        setWebProxy(DEAD_PORT) {}
+                        _state.value = TorState.Starting
+                    }
+                } else {
                     val phase = runCatching { svc.getInfo("status/bootstrap-phase") }.getOrNull().orEmpty()
                     val pct = Regex("PROGRESS=(\\d+)").find(phase)?.groupValues?.get(1)?.toIntOrNull()
                     if (pct != null) {
                         if (pct >= 100) {
                             val port = svc.socksPort
                             // getInfo() above can't be interrupted: if Tor was switched off meanwhile, don't point every tab at a dead proxy.
-                            if (!wanted || !kotlin.coroutines.coroutineContext.isActive) return@launch
-                            if (port > 0) { setWebProxy(port); _state.value = TorState.Ready(port); return@launch }
-                        } else _state.value = TorState.Connecting(pct)
+                            if (!wanted || gen != generation || !kotlin.coroutines.coroutineContext.isActive) return@launch
+                            if (port > 0 && port != livePort) {
+                                // Only report Ready once the web engine really accepted the proxy; otherwise the tab would load directly.
+                                setWebProxy(port) { ok ->
+                                    if (gen != generation || !wanted) return@setWebProxy
+                                    if (ok) { livePort = port; _state.value = TorState.Ready(port) }
+                                    else { _state.value = TorState.Failed(ziriString(R.string.tor_shield_unavailable)); job?.cancel() }
+                                }
+                            }
+                        } else if (livePort == 0) _state.value = TorState.Connecting(pct)
                     }
                 }
-                if (System.currentTimeMillis() - started > 180_000) {
+                if (livePort == 0 && System.currentTimeMillis() - started > 180_000) {
                     _state.value = TorState.Failed(ziriString(R.string.tor_couldn_t_connect_your_network_may_be)); return@launch
                 }
-                delay(800)
+                delay(if (livePort != 0) 4000 else 800) // once Ready, keep watching: the service can die or move to another port
             }
         }
     }
 
     private fun stop() {
+        generation++
         job?.cancel()
         stopService()
-        setWebProxy(null) // back to a normal connection
+        setWebProxy(null) {} // back to a normal connection
         _state.value = TorState.Off
     }
 
@@ -117,22 +148,27 @@ class TorManager(private val app: Application, private val scope: CoroutineScope
         runCatching { if (bound) app.unbindService(connection) }
         bound = false
         service = null
+        stoppedAt = System.currentTimeMillis()
         runCatching { app.stopService(Intent(app, TorService::class.java)) }
     }
 
     /** A SOCKS proxy for Ziri's own downloads while Tor is on; null when Tor isn't connected. */
     fun downloadProxy(): Proxy? = (state.value as? TorState.Ready)?.let { Proxy(Proxy.Type.SOCKS, InetSocketAddress.createUnresolved("127.0.0.1", it.socksPort)) }
 
-    private fun setWebProxy(port: Int?) {
-        if (!proxySupported) return
+    /** Applies the proxy setting and reports whether the web engine took it ([done] runs on the main thread). */
+    private fun setWebProxy(port: Int?, done: (Boolean) -> Unit) {
+        if (!proxySupported) { main.post { done(port == null) }; return }
         main.post {
             val exec = java.util.concurrent.Executor { it.run() }
             runCatching {
-                if (port == null) ProxyController.getInstance().clearProxyOverride(exec) {}
-                else ProxyController.getInstance().setProxyOverride(ProxyConfig.Builder().addProxyRule("socks5://127.0.0.1:$port").build(), exec) {}
-            }
+                if (port == null) ProxyController.getInstance().clearProxyOverride(exec) { done(true) }
+                else ProxyController.getInstance().setProxyOverride(ProxyConfig.Builder().addProxyRule("socks5://127.0.0.1:$port").build(), exec) { done(true) }
+            }.onFailure { done(false) }
         }
     }
 
-    private companion object { const val DEAD_PORT = 1 }
+    private companion object {
+        const val DEAD_PORT = 1
+        const val RESTART_GAP_MS = 1500L
+    }
 }

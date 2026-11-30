@@ -664,4 +664,10 @@
     <string name="tabs_open_count">%d abiertas</string>
     <string name="n_downloading">Descargando %d</string>
     <string name="could_harm_device">%s podría dañar tu dispositivo. Abre solo archivos de fuentes de confianza.</string>
+    <string name="pw_unlock_unavailable">La huella, el rostro o el bloqueo de pantalla no están disponibles ahora, así que Ziri no puede pedirlo. Inténtalo de nuevo o desactiva "Pedir desbloqueo primero" en los ajustes de contraseñas.</string>
+    <string name="clear_unfinished_text">Descargas fallidas o en pausa: %1$d. Se eliminarán junto con sus archivos parciales.</string>
+    <string name="storage_free">%1$s libres</string>
+    <string name="size_from_host">%1$s desde %2$s</string>
+    <string name="from_host">Desde %1$s</string>
+    <string name="already_in_downloads_named">%1$s ya está en tus descargas.</string>
 </resources>
