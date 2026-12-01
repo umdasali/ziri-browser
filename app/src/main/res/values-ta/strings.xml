@@ -667,4 +667,21 @@
     <string name="size_from_host">%2$s இலிருந்து %1$s</string>
     <string name="from_host">%1$s இலிருந்து</string>
     <string name="already_in_downloads_named">%1$s ஏற்கனவே உங்கள் பதிவிறக்கங்களில் உள்ளது.</string>
+    <string name="support_ziri">Ziri-ஐ ஆதரிக்கவும்</string>
+    <string name="support_subtitle">விளம்பரங்கள் இல்லை, கண்காணிப்பு இல்லை. இதை அப்படியே வைத்திருக்க உதவுங்கள்.</string>
+    <string name="support_intro">Ziri-யில் விளம்பரங்கள் இல்லை, உங்கள் தரவை ஒருபோதும் விற்பதில்லை. இது உங்களுக்குப் பயனுள்ளதாக இருந்தால், இதன் வளர்ச்சியை ஆதரிக்கலாம். எப்படியிருந்தாலும் அனைத்தும் இலவசமாகவே இருக்கும்.</string>
+    <string name="support_unavailable">Google Play வாங்குதல்கள் இப்போது கிடைக்கவில்லை. பிறகு முயற்சிக்கவும்.</string>
+    <string name="supporter">ஆதரவாளர்</string>
+    <string name="support_owned">Ziri-ஐ ஆதரித்ததற்கு நன்றி!</string>
+    <string name="supporter_desc">நன்றி சொல்ல ஒருமுறை வாங்குதல். இதன் பின்னால் எதுவும் பூட்டப்படவில்லை.</string>
+    <string name="support_become">ஆதரவாளராகுங்கள் · %1$s</string>
+    <string name="support_loading">விலை ஏற்றப்படுகிறது…</string>
+    <string name="support_tip_title">டிப் கொடுங்கள்</string>
+    <string name="support_tip_desc">ஒருமுறை டிப். இது எதையும் திறக்காது, உதவுகிறது அவ்வளவுதான்.</string>
+    <string name="support_thanks_tip">டிப்புக்கு நன்றி!</string>
+    <string name="support_thanks_supporter">Ziri-ஐ ஆதரித்ததற்கு நன்றி!</string>
+    <string name="support_pending">உங்கள் வாங்குதல் நிலுவையில் உள்ளது. Google Play உறுதிசெய்ததும் பொருந்தும்.</string>
+    <string name="support_failed">வாங்குதல் முடியவில்லை.</string>
+    <string name="support_checked">Google Play மூலம் உங்கள் வாங்குதல்கள் சரிபார்க்கப்பட்டன.</string>
+    <string name="support_restore">வாங்குதல்களை மீட்டமை</string>
 </resources>

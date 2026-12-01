@@ -15,8 +15,8 @@ android {
         // 29+ so downloads use scoped storage (MediaStore) instead of legacy storage permissions.
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.1.5"
+        versionCode = 8
+        versionName = "0.1.7"
     }
 
     // Release signing: put the details in keystore.properties (kept out of git, see keystore.properties.example).
@@ -111,6 +111,7 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.ui)
+    implementation(libs.billing.ktx)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

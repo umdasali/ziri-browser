@@ -664,4 +664,21 @@
     <string name="size_from_host">%1$s dari %2$s</string>
     <string name="from_host">Dari %1$s</string>
     <string name="already_in_downloads_named">%1$s sudah ada di unduhan Anda.</string>
+    <string name="support_ziri">Dukung Ziri</string>
+    <string name="support_subtitle">Tanpa iklan, tanpa pelacakan. Bantu kami menjaganya tetap begitu.</string>
+    <string name="support_intro">Ziri tidak punya iklan dan tidak pernah menjual data Anda. Jika bermanfaat, Anda dapat mendukung pengembangannya. Semuanya tetap gratis dalam kedua kasus.</string>
+    <string name="support_unavailable">Pembelian Google Play sedang tidak tersedia. Coba lagi nanti.</string>
+    <string name="supporter">Pendukung</string>
+    <string name="support_owned">Terima kasih telah mendukung Ziri!</string>
+    <string name="supporter_desc">Pembelian sekali untuk berterima kasih. Tidak ada yang dikunci.</string>
+    <string name="support_become">Jadi Pendukung · %1$s</string>
+    <string name="support_loading">Memuat harga…</string>
+    <string name="support_tip_title">Beri tip</string>
+    <string name="support_tip_desc">Tip sekali bayar. Tidak membuka apa pun, hanya membantu.</string>
+    <string name="support_thanks_tip">Terima kasih atas tipnya!</string>
+    <string name="support_thanks_supporter">Terima kasih telah mendukung Ziri!</string>
+    <string name="support_pending">Pembelian Anda tertunda. Akan berlaku setelah Google Play mengonfirmasinya.</string>
+    <string name="support_failed">Pembelian tidak berhasil.</string>
+    <string name="support_checked">Pembelian Anda sudah diperiksa di Google Play.</string>
+    <string name="support_restore">Pulihkan pembelian</string>
 </resources>

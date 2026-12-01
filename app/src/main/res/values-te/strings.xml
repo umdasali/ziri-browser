@@ -667,4 +667,21 @@
     <string name="size_from_host">%2$s నుండి %1$s</string>
     <string name="from_host">%1$s నుండి</string>
     <string name="already_in_downloads_named">%1$s ఇప్పటికే మీ డౌన్‌లోడ్‌లలో ఉంది.</string>
+    <string name="support_ziri">Ziri కు మద్దతు ఇవ్వండి</string>
+    <string name="support_subtitle">ప్రకటనలు లేవు, ట్రాకింగ్ లేదు. దీన్ని అలాగే ఉంచడానికి సహాయం చేయండి.</string>
+    <string name="support_intro">Ziri లో ప్రకటనలు లేవు, మీ డేటాను ఎప్పుడూ అమ్మదు. ఇది మీకు ఉపయోగపడితే, దీని అభివృద్ధికి మద్దతు ఇవ్వవచ్చు. ఏ సందర్భంలోనైనా అన్నీ ఉచితంగానే ఉంటాయి.</string>
+    <string name="support_unavailable">Google Play కొనుగోళ్లు ఇప్పుడు అందుబాటులో లేవు. తర్వాత మళ్లీ ప్రయత్నించండి.</string>
+    <string name="supporter">మద్దతుదారు</string>
+    <string name="support_owned">Ziri కు మద్దతు ఇచ్చినందుకు ధన్యవాదాలు!</string>
+    <string name="supporter_desc">కృతజ్ఞత చెప్పడానికి ఒకసారి కొనుగోలు. దీని వెనుక ఏదీ లాక్ చేయబడదు.</string>
+    <string name="support_become">మద్దతుదారు అవ్వండి · %1$s</string>
+    <string name="support_loading">ధర లోడ్ అవుతోంది…</string>
+    <string name="support_tip_title">టిప్ ఇవ్వండి</string>
+    <string name="support_tip_desc">ఒకసారి టిప్. ఇది ఏదీ అన్లాక్ చేయదు, కేవలం సహాయం చేస్తుంది.</string>
+    <string name="support_thanks_tip">టిప్కు ధన్యవాదాలు!</string>
+    <string name="support_thanks_supporter">Ziri కు మద్దతు ఇచ్చినందుకు ధన్యవాదాలు!</string>
+    <string name="support_pending">మీ కొనుగోలు పెండింగ్లో ఉంది. Google Play నిర్ధారించిన తర్వాత వర్తిస్తుంది.</string>
+    <string name="support_failed">కొనుగోలు పూర్తి కాలేదు.</string>
+    <string name="support_checked">Google Playతో మీ కొనుగోళ్లు తనిఖీ చేయబడ్డాయి.</string>
+    <string name="support_restore">కొనుగోళ్లను పునరుద్ధరించండి</string>
 </resources>

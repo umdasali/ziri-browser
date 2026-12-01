@@ -668,4 +668,21 @@
     <string name="size_from_host">%1$s from %2$s</string>
     <string name="from_host">From %1$s</string>
     <string name="already_in_downloads_named">%1$s is already in your downloads.</string>
+    <string name="support_ziri">Support Ziri</string>
+    <string name="support_subtitle">No ads, no tracking. Help keep it that way.</string>
+    <string name="support_intro">Ziri has no ads and never sells your data. If it\'s useful to you, you can support its development. Everything stays free either way.</string>
+    <string name="support_unavailable">Google Play purchases aren\'t available right now. Try again later.</string>
+    <string name="supporter">Supporter</string>
+    <string name="support_owned">Thank you for supporting Ziri!</string>
+    <string name="supporter_desc">A one-time purchase to say thanks. Nothing is locked behind it.</string>
+    <string name="support_become">Become a Supporter · %1$s</string>
+    <string name="support_loading">Loading price…</string>
+    <string name="support_tip_title">Leave a tip</string>
+    <string name="support_tip_desc">A one-time tip. It doesn\'t unlock anything, it just helps.</string>
+    <string name="support_thanks_tip">Thank you for the tip!</string>
+    <string name="support_thanks_supporter">Thank you for supporting Ziri!</string>
+    <string name="support_pending">Your purchase is pending. It will apply once Google Play confirms it.</string>
+    <string name="support_failed">The purchase didn\'t go through.</string>
+    <string name="support_checked">Checked your purchases with Google Play.</string>
+    <string name="support_restore">Restore purchases</string>
 </resources>

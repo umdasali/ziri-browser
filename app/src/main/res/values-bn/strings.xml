@@ -667,4 +667,21 @@
     <string name="size_from_host">%2$s থেকে %1$s</string>
     <string name="from_host">%1$s থেকে</string>
     <string name="already_in_downloads_named">%1$s ইতিমধ্যে আপনার ডাউনলোডে আছে।</string>
+    <string name="support_ziri">Ziri-কে সমর্থন করুন</string>
+    <string name="support_subtitle">কোনো বিজ্ঞাপন নেই, কোনো ট্র্যাকিং নেই। এটি এভাবেই রাখতে সাহায্য করুন।</string>
+    <string name="support_intro">Ziri-তে কোনো বিজ্ঞাপন নেই এবং এটি কখনও আপনার ডেটা বিক্রি করে না। এটি কাজে লাগলে আপনি এর উন্নয়নে সহায়তা করতে পারেন। উভয় ক্ষেত্রেই সবকিছু বিনামূল্যে থাকে।</string>
+    <string name="support_unavailable">Google Play থেকে কেনাকাটা এখন উপলব্ধ নেই। পরে আবার চেষ্টা করুন।</string>
+    <string name="supporter">সমর্থক</string>
+    <string name="support_owned">Ziri-কে সমর্থন করার জন্য ধন্যবাদ!</string>
+    <string name="supporter_desc">ধন্যবাদ জানাতে একবারের কেনাকাটা। এর পেছনে কিছুই লক করা নেই।</string>
+    <string name="support_become">সমর্থক হোন · %1$s</string>
+    <string name="support_loading">দাম লোড হচ্ছে…</string>
+    <string name="support_tip_title">টিপ দিন</string>
+    <string name="support_tip_desc">একবারের টিপ। এটি কিছু আনলক করে না, শুধু সাহায্য করে।</string>
+    <string name="support_thanks_tip">টিপের জন্য ধন্যবাদ!</string>
+    <string name="support_thanks_supporter">Ziri-কে সমর্থন করার জন্য ধন্যবাদ!</string>
+    <string name="support_pending">আপনার কেনাকাটা অপেক্ষমাণ। Google Play নিশ্চিত করলে এটি কার্যকর হবে।</string>
+    <string name="support_failed">কেনাকাটা সম্পন্ন হয়নি।</string>
+    <string name="support_checked">Google Play-র সাথে আপনার কেনাকাটা যাচাই করা হয়েছে।</string>
+    <string name="support_restore">কেনাকাটা পুনরুদ্ধার করুন</string>
 </resources>

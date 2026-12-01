@@ -667,4 +667,21 @@
     <string name="size_from_host">%2$s adresinden %1$s</string>
     <string name="from_host">%1$s adresinden</string>
     <string name="already_in_downloads_named">%1$s zaten indirmelerinizde.</string>
+    <string name="support_ziri">Ziri\'yi destekle</string>
+    <string name="support_subtitle">Reklam yok, izleme yok. Böyle kalmasına yardım edin.</string>
+    <string name="support_intro">Ziri\'de reklam yoktur ve verilerinizi asla satmaz. Size faydalıysa geliştirilmesine destek olabilirsiniz. Her iki durumda da her şey ücretsiz kalır.</string>
+    <string name="support_unavailable">Google Play satın alımları şu anda kullanılamıyor. Daha sonra tekrar deneyin.</string>
+    <string name="supporter">Destekçi</string>
+    <string name="support_owned">Ziri\'yi desteklediğiniz için teşekkürler!</string>
+    <string name="supporter_desc">Teşekkür etmek için tek seferlik bir satın alma. Hiçbir şey kilitlenmez.</string>
+    <string name="support_become">Destekçi ol · %1$s</string>
+    <string name="support_loading">Fiyat yükleniyor…</string>
+    <string name="support_tip_title">Bahşiş bırak</string>
+    <string name="support_tip_desc">Tek seferlik bahşiş. Hiçbir şeyin kilidini açmaz, sadece yardımcı olur.</string>
+    <string name="support_thanks_tip">Bahşiş için teşekkürler!</string>
+    <string name="support_thanks_supporter">Ziri\'yi desteklediğiniz için teşekkürler!</string>
+    <string name="support_pending">Satın alımınız beklemede. Google Play onayladığında uygulanacak.</string>
+    <string name="support_failed">Satın alma tamamlanamadı.</string>
+    <string name="support_checked">Satın alımlarınız Google Play ile kontrol edildi.</string>
+    <string name="support_restore">Satın alımları geri yükle</string>
 </resources>

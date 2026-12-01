@@ -664,4 +664,21 @@
     <string name="size_from_host">%1$s từ %2$s</string>
     <string name="from_host">Từ %1$s</string>
     <string name="already_in_downloads_named">%1$s đã có trong mục tải xuống của bạn.</string>
+    <string name="support_ziri">Ủng hộ Ziri</string>
+    <string name="support_subtitle">Không quảng cáo, không theo dõi. Hãy giúp chúng tôi giữ như vậy.</string>
+    <string name="support_intro">Ziri không có quảng cáo và không bao giờ bán dữ liệu của bạn. Nếu thấy hữu ích, bạn có thể ủng hộ việc phát triển. Mọi thứ vẫn miễn phí trong cả hai trường hợp.</string>
+    <string name="support_unavailable">Hiện không thể mua qua Google Play. Hãy thử lại sau.</string>
+    <string name="supporter">Người ủng hộ</string>
+    <string name="support_owned">Cảm ơn bạn đã ủng hộ Ziri!</string>
+    <string name="supporter_desc">Mua một lần để nói lời cảm ơn. Không có gì bị khóa.</string>
+    <string name="support_become">Trở thành người ủng hộ · %1$s</string>
+    <string name="support_loading">Đang tải giá…</string>
+    <string name="support_tip_title">Tặng tiền tip</string>
+    <string name="support_tip_desc">Tiền tip một lần. Không mở khóa gì cả, chỉ để giúp đỡ.</string>
+    <string name="support_thanks_tip">Cảm ơn bạn đã tặng tip!</string>
+    <string name="support_thanks_supporter">Cảm ơn bạn đã ủng hộ Ziri!</string>
+    <string name="support_pending">Giao dịch của bạn đang chờ xử lý. Sẽ có hiệu lực khi Google Play xác nhận.</string>
+    <string name="support_failed">Giao dịch không thành công.</string>
+    <string name="support_checked">Đã kiểm tra các giao dịch mua của bạn với Google Play.</string>
+    <string name="support_restore">Khôi phục giao dịch mua</string>
 </resources>

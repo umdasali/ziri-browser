@@ -667,4 +667,21 @@
     <string name="size_from_host">%1$s von %2$s</string>
     <string name="from_host">Von %1$s</string>
     <string name="already_in_downloads_named">%1$s befindet sich bereits in deinen Downloads.</string>
+    <string name="support_ziri">Ziri unterstützen</string>
+    <string name="support_subtitle">Keine Werbung, kein Tracking. Hilf mit, dass das so bleibt.</string>
+    <string name="support_intro">Ziri hat keine Werbung und verkauft niemals deine Daten. Wenn es dir nützt, kannst du die Entwicklung unterstützen. Alles bleibt in jedem Fall kostenlos.</string>
+    <string name="support_unavailable">Käufe über Google Play sind gerade nicht verfügbar. Versuche es später erneut.</string>
+    <string name="supporter">Unterstützer</string>
+    <string name="support_owned">Danke, dass du Ziri unterstützt!</string>
+    <string name="supporter_desc">Ein einmaliger Kauf als Dankeschön. Nichts wird dafür gesperrt.</string>
+    <string name="support_become">Unterstützer werden · %1$s</string>
+    <string name="support_loading">Preis wird geladen…</string>
+    <string name="support_tip_title">Trinkgeld geben</string>
+    <string name="support_tip_desc">Ein einmaliges Trinkgeld. Es schaltet nichts frei, es hilft einfach.</string>
+    <string name="support_thanks_tip">Danke für das Trinkgeld!</string>
+    <string name="support_thanks_supporter">Danke, dass du Ziri unterstützt!</string>
+    <string name="support_pending">Dein Kauf steht noch aus. Er wird wirksam, sobald Google Play ihn bestätigt.</string>
+    <string name="support_failed">Der Kauf ist nicht zustande gekommen.</string>
+    <string name="support_checked">Deine Käufe wurden bei Google Play geprüft.</string>
+    <string name="support_restore">Käufe wiederherstellen</string>
 </resources>

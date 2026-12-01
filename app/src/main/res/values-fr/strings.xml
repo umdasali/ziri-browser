@@ -670,4 +670,21 @@
     <string name="size_from_host">%1$s depuis %2$s</string>
     <string name="from_host">Depuis %1$s</string>
     <string name="already_in_downloads_named">%1$s est déjà dans vos téléchargements.</string>
+    <string name="support_ziri">Soutenir Ziri</string>
+    <string name="support_subtitle">Pas de pub, pas de pistage. Aidez-nous à ce que ça reste ainsi.</string>
+    <string name="support_intro">Ziri n\'a aucune publicité et ne vend jamais vos données. Si vous le trouvez utile, vous pouvez soutenir son développement. Tout reste gratuit dans les deux cas.</string>
+    <string name="support_unavailable">Les achats Google Play ne sont pas disponibles pour le moment. Réessayez plus tard.</string>
+    <string name="supporter">Supporter</string>
+    <string name="support_owned">Merci de soutenir Ziri !</string>
+    <string name="supporter_desc">Un achat unique pour dire merci. Rien n\'est verrouillé.</string>
+    <string name="support_become">Devenir supporter · %1$s</string>
+    <string name="support_loading">Chargement du prix…</string>
+    <string name="support_tip_title">Laisser un pourboire</string>
+    <string name="support_tip_desc">Un pourboire unique. Il ne débloque rien, il aide simplement.</string>
+    <string name="support_thanks_tip">Merci pour le pourboire !</string>
+    <string name="support_thanks_supporter">Merci de soutenir Ziri !</string>
+    <string name="support_pending">Votre achat est en attente. Il sera appliqué dès que Google Play l\'aura confirmé.</string>
+    <string name="support_failed">L\'achat n\'a pas abouti.</string>
+    <string name="support_checked">Vos achats ont été vérifiés auprès de Google Play.</string>
+    <string name="support_restore">Restaurer les achats</string>
 </resources>

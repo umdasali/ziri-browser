@@ -664,4 +664,21 @@
     <string name="size_from_host">%2$s에서 %1$s</string>
     <string name="from_host">%1$s에서</string>
     <string name="already_in_downloads_named">%1$s은(는) 이미 다운로드에 있습니다.</string>
+    <string name="support_ziri">Ziri 후원하기</string>
+    <string name="support_subtitle">광고도, 추적도 없습니다. 이 모습을 지킬 수 있도록 도와주세요.</string>
+    <string name="support_intro">Ziri에는 광고가 없고 데이터를 판매하지 않습니다. 도움이 되셨다면 개발을 후원해 주세요. 후원 여부와 관계없이 모든 기능은 계속 무료입니다.</string>
+    <string name="support_unavailable">지금은 Google Play 결제를 사용할 수 없습니다. 나중에 다시 시도해 주세요.</string>
+    <string name="supporter">후원자</string>
+    <string name="support_owned">Ziri를 후원해 주셔서 감사합니다!</string>
+    <string name="supporter_desc">감사의 마음을 전하는 1회성 구매입니다. 잠기는 기능은 없습니다.</string>
+    <string name="support_become">후원자 되기 · %1$s</string>
+    <string name="support_loading">가격 불러오는 중…</string>
+    <string name="support_tip_title">팁 남기기</string>
+    <string name="support_tip_desc">1회성 팁입니다. 아무것도 잠금 해제되지 않으며, 그저 도움이 됩니다.</string>
+    <string name="support_thanks_tip">팁 감사합니다!</string>
+    <string name="support_thanks_supporter">Ziri를 후원해 주셔서 감사합니다!</string>
+    <string name="support_pending">구매가 보류 중입니다. Google Play가 확인하면 적용됩니다.</string>
+    <string name="support_failed">구매가 완료되지 않았습니다.</string>
+    <string name="support_checked">Google Play에서 구매 내역을 확인했습니다.</string>
+    <string name="support_restore">구매 복원</string>
 </resources>

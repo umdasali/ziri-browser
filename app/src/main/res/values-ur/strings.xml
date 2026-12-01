@@ -667,4 +667,21 @@
     <string name="size_from_host">%2$s سے %1$s</string>
     <string name="from_host">%1$s سے</string>
     <string name="already_in_downloads_named">%1$s پہلے ہی آپ کے ڈاؤن لوڈز میں ہے۔</string>
+    <string name="support_ziri">Ziri کو سپورٹ کریں</string>
+    <string name="support_subtitle">کوئی اشتہار نہیں، کوئی ٹریکنگ نہیں۔ اسے ایسا ہی رکھنے میں مدد کریں۔</string>
+    <string name="support_intro">Ziri میں کوئی اشتہار نہیں ہے اور یہ آپ کا ڈیٹا کبھی نہیں بیچتا۔ اگر یہ آپ کے کام آتا ہے تو آپ اس کی ترقی میں معاونت کر سکتے ہیں۔ دونوں صورتوں میں سب کچھ مفت رہتا ہے۔</string>
+    <string name="support_unavailable">Google Play سے خریداری ابھی دستیاب نہیں ہے۔ بعد میں دوبارہ کوشش کریں۔</string>
+    <string name="supporter">سپورٹر</string>
+    <string name="support_owned">Ziri کو سپورٹ کرنے کا شکریہ!</string>
+    <string name="supporter_desc">شکریہ کہنے کے لیے ایک بار کی خریداری۔ اس کے پیچھے کچھ بھی لاک نہیں ہے۔</string>
+    <string name="support_become">سپورٹر بنیں · %1$s</string>
+    <string name="support_loading">قیمت لوڈ ہو رہی ہے…</string>
+    <string name="support_tip_title">ٹپ دیں</string>
+    <string name="support_tip_desc">ایک بار کی ٹپ۔ اس سے کچھ ان لاک نہیں ہوتا، یہ بس مدد کرتی ہے۔</string>
+    <string name="support_thanks_tip">ٹپ کا شکریہ!</string>
+    <string name="support_thanks_supporter">Ziri کو سپورٹ کرنے کا شکریہ!</string>
+    <string name="support_pending">آپ کی خریداری زیرِ التوا ہے۔ Google Play کی تصدیق کے بعد یہ لاگو ہو جائے گی۔</string>
+    <string name="support_failed">خریداری مکمل نہیں ہو سکی۔</string>
+    <string name="support_checked">Google Play کے ساتھ آپ کی خریداریاں چیک کر لی گئیں۔</string>
+    <string name="support_restore">خریداریاں بحال کریں</string>
 </resources>

@@ -680,4 +680,21 @@
     <string name="size_from_host">%1$s من %2$s</string>
     <string name="from_host">من %1$s</string>
     <string name="already_in_downloads_named">%1$s موجود بالفعل في تنزيلاتك.</string>
+    <string name="support_ziri">ادعم Ziri</string>
+    <string name="support_subtitle">بلا إعلانات ولا تتبّع. ساعدنا على إبقاء الأمر كذلك.</string>
+    <string name="support_intro">لا يحتوي Ziri على إعلانات ولا يبيع بياناتك أبدًا. إذا كان مفيدًا لك فيمكنك دعم تطويره. يبقى كل شيء مجانيًا في كلتا الحالتين.</string>
+    <string name="support_unavailable">عمليات الشراء عبر Google Play غير متاحة حاليًا. حاول مرة أخرى لاحقًا.</string>
+    <string name="supporter">داعم</string>
+    <string name="support_owned">شكرًا لدعمك Ziri!</string>
+    <string name="supporter_desc">عملية شراء لمرة واحدة لقول شكرًا. لا يوجد شيء مقفل خلفها.</string>
+    <string name="support_become">كن داعمًا · %1$s</string>
+    <string name="support_loading">جارٍ تحميل السعر…</string>
+    <string name="support_tip_title">اترك إكرامية</string>
+    <string name="support_tip_desc">إكرامية لمرة واحدة. لا تفتح أي شيء، لكنها تساعد.</string>
+    <string name="support_thanks_tip">شكرًا على الإكرامية!</string>
+    <string name="support_thanks_supporter">شكرًا لدعمك Ziri!</string>
+    <string name="support_pending">عملية الشراء قيد الانتظار. ستُطبَّق بعد أن تؤكدها Google Play.</string>
+    <string name="support_failed">لم تكتمل عملية الشراء.</string>
+    <string name="support_checked">تم التحقق من مشترياتك عبر Google Play.</string>
+    <string name="support_restore">استعادة المشتريات</string>
 </resources>

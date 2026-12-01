@@ -664,4 +664,21 @@
     <string name="size_from_host">来自 %2$s,%1$s</string>
     <string name="from_host">来自 %1$s</string>
     <string name="already_in_downloads_named">%1$s 已在您的下载中。</string>
+    <string name="support_ziri">支持 Ziri</string>
+    <string name="support_subtitle">无广告，无跟踪。请帮助我们保持这一点。</string>
+    <string name="support_intro">Ziri 没有广告，也绝不出售您的数据。如果它对您有帮助，您可以支持它的开发。无论是否支持，所有功能都保持免费。</string>
+    <string name="support_unavailable">目前无法使用 Google Play 购买。请稍后再试。</string>
+    <string name="supporter">支持者</string>
+    <string name="support_owned">感谢您支持 Ziri！</string>
+    <string name="supporter_desc">一次性购买，以表谢意。没有任何功能因此被锁定。</string>
+    <string name="support_become">成为支持者 · %1$s</string>
+    <string name="support_loading">正在加载价格…</string>
+    <string name="support_tip_title">打赏</string>
+    <string name="support_tip_desc">一次性打赏。它不会解锁任何内容，只是一份心意。</string>
+    <string name="support_thanks_tip">感谢您的打赏！</string>
+    <string name="support_thanks_supporter">感谢您支持 Ziri！</string>
+    <string name="support_pending">您的购买正在处理中。Google Play 确认后将生效。</string>
+    <string name="support_failed">购买未能完成。</string>
+    <string name="support_checked">已通过 Google Play 检查您的购买。</string>
+    <string name="support_restore">恢复购买</string>
 </resources>

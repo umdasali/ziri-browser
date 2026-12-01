@@ -670,4 +670,21 @@
     <string name="size_from_host">%1$s da %2$s</string>
     <string name="from_host">Da %1$s</string>
     <string name="already_in_downloads_named">%1$s è già nei tuoi download.</string>
+    <string name="support_ziri">Sostieni Ziri</string>
+    <string name="support_subtitle">Niente pubblicità, niente tracciamento. Aiutaci a mantenerlo così.</string>
+    <string name="support_intro">Ziri non ha pubblicità e non vende mai i tuoi dati. Se ti è utile, puoi sostenerne lo sviluppo. Tutto resta gratuito in ogni caso.</string>
+    <string name="support_unavailable">Gli acquisti su Google Play non sono disponibili al momento. Riprova più tardi.</string>
+    <string name="supporter">Sostenitore</string>
+    <string name="support_owned">Grazie per sostenere Ziri!</string>
+    <string name="supporter_desc">Un acquisto una tantum per dire grazie. Nulla viene bloccato.</string>
+    <string name="support_become">Diventa sostenitore · %1$s</string>
+    <string name="support_loading">Caricamento prezzo…</string>
+    <string name="support_tip_title">Lascia una mancia</string>
+    <string name="support_tip_desc">Una mancia una tantum. Non sblocca nulla, aiuta e basta.</string>
+    <string name="support_thanks_tip">Grazie per la mancia!</string>
+    <string name="support_thanks_supporter">Grazie per sostenere Ziri!</string>
+    <string name="support_pending">Il tuo acquisto è in sospeso. Verrà applicato quando Google Play lo confermerà.</string>
+    <string name="support_failed">L\'acquisto non è andato a buon fine.</string>
+    <string name="support_checked">Acquisti verificati con Google Play.</string>
+    <string name="support_restore">Ripristina acquisti</string>
 </resources>

@@ -334,6 +334,16 @@ class SettingsRepository(private val context: Context) {
     suspend fun setRememberVideo(on: Boolean) { context.dataStore.edit { it[rememberVideoKey] = on } }
     suspend fun setAutoPip(on: Boolean) { context.dataStore.edit { it[autoPipKey] = on } }
 
+    // ---- purchases (a copy of what Google Play last said, so the app still knows offline) ----------------------
+    private val supporterKey = booleanPreferencesKey("owns_supporter")
+    private val proKey = booleanPreferencesKey("owns_pro")
+    val isSupporter: Flow<Boolean> = context.dataStore.data.map { it[supporterKey] ?: false }
+    val isPro: Flow<Boolean> = context.dataStore.data.map { it[proKey] ?: false }
+    /** Saves what Google Play said; a null leaves that answer as it was (Play could not be asked about it). */
+    suspend fun setPurchasesPartial(supporter: Boolean?, pro: Boolean?) {
+        context.dataStore.edit { if (supporter != null) it[supporterKey] = supporter; if (pro != null) it[proKey] = pro }
+    }
+
     // ---- remembered video positions: page URL -> seconds, newest 60 kept ---------------------------
     private val videoPosKey = stringPreferencesKey("video_positions")
 

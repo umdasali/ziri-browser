@@ -664,4 +664,21 @@
     <string name="size_from_host">%2$s から %1$s</string>
     <string name="from_host">%1$s から</string>
     <string name="already_in_downloads_named">%1$s はすでにダウンロードに入っています。</string>
+    <string name="support_ziri">Ziri を応援</string>
+    <string name="support_subtitle">広告なし、トラッキングなし。その姿勢を守るためにご協力ください。</string>
+    <string name="support_intro">Ziri には広告がなく、あなたのデータを販売することもありません。お役に立てているなら、開発を応援していただけます。応援の有無にかかわらず、すべて無料のままです。</string>
+    <string name="support_unavailable">現在 Google Play での購入は利用できません。しばらくしてからもう一度お試しください。</string>
+    <string name="supporter">サポーター</string>
+    <string name="support_owned">Ziri を応援していただきありがとうございます！</string>
+    <string name="supporter_desc">感謝を伝えるための 1 回限りの購入です。機能が制限されることはありません。</string>
+    <string name="support_become">サポーターになる · %1$s</string>
+    <string name="support_loading">価格を読み込み中…</string>
+    <string name="support_tip_title">チップを贈る</string>
+    <string name="support_tip_desc">1 回限りのチップです。何かが解放されるわけではなく、開発の助けになります。</string>
+    <string name="support_thanks_tip">チップをありがとうございます！</string>
+    <string name="support_thanks_supporter">Ziri を応援していただきありがとうございます！</string>
+    <string name="support_pending">購入は保留中です。Google Play が確認すると反映されます。</string>
+    <string name="support_failed">購入を完了できませんでした。</string>
+    <string name="support_checked">Google Play で購入状況を確認しました。</string>
+    <string name="support_restore">購入を復元</string>
 </resources>

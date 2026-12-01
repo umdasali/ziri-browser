@@ -98,6 +98,7 @@ fun SettingsPage(container: AppContainer, page: String, onBack: () -> Unit) {
         "video" -> VideoPage(container, onBack)
         "wallpaper" -> WallpaperPage(container, onBack)
         "about" -> AboutPage(onBack)
+        "support" -> SupportPage(container, onBack)
         else -> SettingsPageScaffold(stringResource(R.string.settings), onBack) { Text(stringResource(R.string.nothing_here)) }
     }
 }

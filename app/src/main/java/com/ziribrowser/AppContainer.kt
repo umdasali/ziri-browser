@@ -83,6 +83,7 @@ class AppContainer(app: Application) {
     /** Set by MainActivity: shrinks the app into the PiP window. */
     var enterPip: (() -> Unit)? = null
 
+    val billing = com.ziribrowser.billing.BillingManager(app, scope, settings)
     val passwords = com.ziribrowser.passwords.PasswordStore(db.credentials(), com.ziribrowser.passwords.Vault.box)
     val passwordBridge = com.ziribrowser.passwords.PasswordBridge(passwords, settings, scope)
     val tabs = TabsManager(app, db.tabs(), db.history(), settings, scope, blocking, tor, onDownload = ::requestDownload, passwords = passwordBridge)
@@ -94,6 +95,7 @@ class AppContainer(app: Application) {
         }
         scope.launch { settings.rememberVideo.collect { tabs.video.rememberPositions = it } }
         blocking.start()
+        runCatching { billing.start() }
         // While Tor is on, Ziri's own downloads go through it too (and wait if it isn't connected yet).
         downloads.torGate = { tor.downloadProxy() }
         downloads.torWanted = { tor.wanted }

@@ -1,6 +1,7 @@
 package com.ziribrowser.ui.settings
 
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.foundation.lazy.items
 import com.ziribrowser.ziriString
 import com.ziribrowser.R
@@ -230,6 +231,8 @@ fun SettingsScreen(container: AppContainer, onNavigate: (String) -> Unit) {
             SectionLabel(stringResource(R.string.more))
             SettingsCard {
                 SettingRow(stringResource(R.string.history), icon = Icons.Rounded.History, subtitle = stringResource(R.string.pages_you_ve_visited), onClick = { onNavigate("history") })
+                RowDivider()
+                SettingRow(stringResource(R.string.support_ziri), icon = Icons.Rounded.Favorite, subtitle = stringResource(R.string.support_subtitle), onClick = { onNavigate("settings/support") })
                 RowDivider()
                 SettingRow(stringResource(R.string.about_ziri), icon = Icons.Rounded.Info, subtitle = stringResource(R.string.version_2, version), onClick = { onNavigate("settings/about") })
             }

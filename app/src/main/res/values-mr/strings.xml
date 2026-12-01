@@ -667,4 +667,21 @@
     <string name="size_from_host">%2$s वरून %1$s</string>
     <string name="from_host">%1$s वरून</string>
     <string name="already_in_downloads_named">%1$s आधीच तुमच्या डाउनलोडमध्ये आहे.</string>
+    <string name="support_ziri">Ziri ला पाठिंबा द्या</string>
+    <string name="support_subtitle">जाहिराती नाहीत, ट्रॅकिंग नाही. हे असेच ठेवण्यास मदत करा.</string>
+    <string name="support_intro">Ziri मध्ये जाहिराती नाहीत आणि तो तुमचा डेटा कधीही विकत नाही. तो उपयुक्त वाटत असेल, तर तुम्ही त्याच्या विकासाला पाठिंबा देऊ शकता. दोन्ही बाबतीत सर्व काही मोफतच राहते.</string>
+    <string name="support_unavailable">Google Play खरेदी सध्या उपलब्ध नाही. नंतर पुन्हा प्रयत्न करा.</string>
+    <string name="supporter">समर्थक</string>
+    <string name="support_owned">Ziri ला पाठिंबा दिल्याबद्दल धन्यवाद!</string>
+    <string name="supporter_desc">आभार मानण्यासाठी एकदाच करायची खरेदी. यामागे काहीही लॉक केलेले नाही.</string>
+    <string name="support_become">समर्थक व्हा · %1$s</string>
+    <string name="support_loading">किंमत लोड होत आहे…</string>
+    <string name="support_tip_title">टिप द्या</string>
+    <string name="support_tip_desc">एकदाच दिली जाणारी टिप. यामुळे काहीही अनलॉक होत नाही, ती फक्त मदत करते.</string>
+    <string name="support_thanks_tip">टिपबद्दल धन्यवाद!</string>
+    <string name="support_thanks_supporter">Ziri ला पाठिंबा दिल्याबद्दल धन्यवाद!</string>
+    <string name="support_pending">तुमची खरेदी प्रलंबित आहे. Google Play ने पुष्टी केल्यावर ती लागू होईल.</string>
+    <string name="support_failed">खरेदी पूर्ण झाली नाही.</string>
+    <string name="support_checked">Google Play सह तुमची खरेदी तपासली गेली.</string>
+    <string name="support_restore">खरेदी पुनर्संचयित करा</string>
 </resources>
