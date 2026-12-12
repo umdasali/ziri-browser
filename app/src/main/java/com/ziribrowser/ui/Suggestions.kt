@@ -64,7 +64,11 @@ fun rememberSuggestions(container: AppContainer, query: String, engine: SearchEn
 @Composable
 fun SuggestionsPanel(items: List<Suggestion>, onPick: (Suggestion) -> Unit, modifier: Modifier = Modifier) {
     if (items.isEmpty()) return
-    GlassSurface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), strong = true) {
+    // Solid, not glass: page text showing through the list made the suggestions hard to read.
+    androidx.compose.material3.Surface(
+        modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 8.dp,
+    ) {
         Column {
             items.forEach { s ->
                 Row(

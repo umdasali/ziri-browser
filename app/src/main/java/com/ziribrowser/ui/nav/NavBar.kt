@@ -1,13 +1,14 @@
 package com.ziribrowser.ui.nav
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,34 +49,50 @@ fun ZiriNavBar(items: List<NavItem>, selectedRoute: String?, haze: HazeState, on
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
         ) {
-            items.forEach { item -> NavBarItem(item, item.route == selectedRoute) { onSelect(item.route) } }
+            // The chosen item takes whatever room the icons leave and shortens its label to fit, so a long translation or a large font never pushes the bar past the screen.
+            items.forEach { item ->
+                val chosen = item.route == selectedRoute
+                NavBarItem(item, chosen, if (chosen) Modifier.weight(1f, fill = false) else Modifier) { onSelect(item.route) }
+            }
         }
     }
 }
 
 @Composable
-private fun NavBarItem(item: NavItem, selected: Boolean, onClick: () -> Unit) {
+private fun NavBarItem(item: NavItem, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val tint = if (selected) scheme.primary else scheme.onSurface.copy(alpha = 0.78f)
+    // One progress value (0 = icon only, 1 = icon + name) drives the pill tint, the padding, the label's width and its fade together,
+    // so they never get out of step with each other.
+    val p by animateFloatAsState(if (selected) 1f else 0f, tween(280, easing = FastOutSlowInEasing), label = "navItem")
+    val tint = lerp(scheme.onSurface.copy(alpha = 0.78f), scheme.primary, p)
     Row(
-        Modifier
+        modifier
             .height(48.dp)
             // A background in the pill shape, not clip(): clipping cut off the corners of the tab-count badge.
-            .background(if (selected) scheme.primary.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
+            .drawBehind { drawRoundRect(scheme.primary.copy(alpha = 0.16f * p), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
             .selectable(selected = selected, role = androidx.compose.ui.semantics.Role.Tab, interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            // animateContentSize clips to its bounds, so it goes before the padding: the badge overhangs the icon into the padding
-            // area and was being cut off when the clip hugged the icon.
-            .animateContentSize(tween(250))
-            .padding(horizontal = if (selected) 16.dp else 14.dp),
+            .padding(horizontal = (14f + 2f * p).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BadgedBox(badge = { if (item.badge > 0) Badge { Text("${item.badge}") } }) {
             Icon(item.icon, if (selected) null else item.label, tint = tint) // the visible label already names the selected one
         }
-        AnimatedVisibility(selected, enter = fadeIn(tween(200)) + expandHorizontally(tween(250)), exit = fadeOut(tween(100)) + shrinkHorizontally(tween(250))) {
-            Row {
+        if (p > 0f) {
+            Row(
+                Modifier
+                    // The label is measured at its natural size and revealed by width, so its text never re-wraps while opening.
+                    .layout { m, c ->
+                        val pl = m.measure(c.copy(minWidth = 0))
+                        layout((pl.width * p).roundToInt(), pl.height) { pl.placeRelative(0, 0) }
+                    }
+                    .graphicsLayer { alpha = p; clip = true },
+            ) {
                 Spacer(Modifier.width(8.dp))
-                Text(item.label, color = tint, fontWeight = FontWeight.SemiBold, maxLines = 1, style = MaterialTheme.typography.labelLarge)
+                // A very large system font is held to a size that still fits in the bar.
+                val d = androidx.compose.ui.platform.LocalDensity.current
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale.coerceAtMost(1.3f))) {
+                    Text(item.label, color = tint, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
     }

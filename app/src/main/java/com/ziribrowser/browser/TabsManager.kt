@@ -340,13 +340,24 @@ class TabsManager(
     /** Set by MainActivity: asks Android for runtime permissions and reports whether all were granted. */
     var osPermissionRequester: ((Array<String>, (Boolean) -> Unit) -> Unit)? = null
 
-    private fun ensureOsPermissions(kinds: List<SiteKind>, done: (Boolean) -> Unit) {
-        val missing = kinds.map { it.osPermission }.filter {
-            androidx.core.content.ContextCompat.checkSelfPermission(appContext, it) != android.content.pm.PackageManager.PERMISSION_GRANTED
+    /** Whether the phone already lets Ziri use what [kind] needs. Approximate location is enough for location: pages work fine with it. */
+    private fun osGranted(kind: SiteKind): Boolean {
+        fun has(p: String) = androidx.core.content.ContextCompat.checkSelfPermission(appContext, p) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        return when (kind) {
+            SiteKind.LOCATION -> has(android.Manifest.permission.ACCESS_FINE_LOCATION) || has(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+            else -> has(kind.osPermission)
         }
+    }
+
+    private fun ensureOsPermissions(kinds: List<SiteKind>, done: (Boolean) -> Unit) {
+        val missing = kinds.filter { !osGranted(it) }
         if (missing.isEmpty()) { done(true); return }
+        // Android 12+ wants precise and approximate asked together, and lets the person pick Approximate: that leaves "precise"
+        // denied but the request fine, so the answer is read back from the phone, not from the dialog's all-or-nothing result.
+        val ask = missing.flatMap { if (it == SiteKind.LOCATION) listOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION) else listOf(it.osPermission) }
+            .distinct().toTypedArray()
         val requester = osPermissionRequester
-        if (requester == null) done(false) else requester(missing.toTypedArray(), done)
+        if (requester == null) done(false) else requester(ask) { done(kinds.all { osGranted(it) }) }
     }
 
     /** Applies the saved decision for [origin], or asks the user. [grant] is always called exactly once, on the main thread. */

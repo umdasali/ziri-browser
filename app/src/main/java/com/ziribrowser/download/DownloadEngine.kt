@@ -170,7 +170,8 @@ class DownloadEngine(
         }
     }
 
-    suspend fun enqueue(req: DownloadRequest, allowDuplicate: Boolean = false): EnqueueResult {
+    suspend fun enqueue(request: DownloadRequest, allowDuplicate: Boolean = false): EnqueueResult {
+        var req = request
         val uri = runCatching { Uri.parse(req.url) }.getOrNull()
         if (uri == null || (uri.scheme != "http" && uri.scheme != "https") || uri.host.isNullOrEmpty()) {
             return EnqueueResult.Rejected(ziriString(R.string.only_http_and_https_downloads_are_suppor))
@@ -178,6 +179,8 @@ class DownloadEngine(
         if (torWanted() && torGate?.invoke() == null) return EnqueueResult.Rejected(ziriString(R.string.tor_isn_t_connected_yet_try_again_in_a_m))
         if (!allowDuplicate) dao.findByUrl(req.url, req.isPrivate)?.let { return EnqueueResult.Duplicate(it) }
 
+        // The name and type are decided from what the server says, not from a guess at the link.
+        if (!isHlsUrl(req.url, req.mimeType)) req = completeRequest(req)
         var filename: String
         var mime: String
         if (isHlsUrl(req.url, req.mimeType)) {
@@ -714,21 +717,51 @@ class DownloadEngine(
         return written
     }
 
-    data class Probe(val length: Long, val mime: String?)
+    /**
+     * Fills in what a link doesn't say about itself. A request that arrives without a usable file type (a long-pressed image,
+     * a pasted link, a CDN address with no extension) is checked with the server, and if that is vague too, the first bytes
+     * of the file are looked at. Without this such a file was saved as "something.bin".
+     */
+    suspend fun completeRequest(req: DownloadRequest): DownloadRequest {
+        if (!FileUtils.isVagueMime(req.mimeType)) return req
+        val p = withTimeoutOrNull(6000) { probe(req.url, req.cookie, req.userAgent, req.referer) }
+        var mime = p?.mime?.takeUnless { FileUtils.isVagueMime(it) }
+        if (mime == null && FileUtils.extOf(URLUtil.guessFileName(req.url, req.contentDisposition ?: p?.disposition, null)).let { it.isEmpty() || it == "bin" }) {
+            mime = withTimeoutOrNull(6000) { sniffMime(req) }
+        }
+        return req.copy(
+            mimeType = mime ?: req.mimeType,
+            contentDisposition = req.contentDisposition ?: p?.disposition,
+            contentLength = if (req.contentLength > 0) req.contentLength else (p?.length ?: -1L),
+        )
+    }
+
+    /** Reads the first few bytes of the file to tell what it is. */
+    private suspend fun sniffMime(req: DownloadRequest): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val rq = Request.Builder().url(req.url).headers(requestHeaders(req.cookie, req.userAgent, req.referer)).header("Range", "bytes=0-63").build()
+            client.newCall(rq).await().use { r ->
+                if (!r.isSuccessful) return@use null
+                FileUtils.sniffMime(r.body?.source()?.let { src -> src.request(64); src.buffer.snapshot().toByteArray() } ?: return@use null)
+            }
+        }.getOrNull()
+    }
+
+    data class Probe(val length: Long, val mime: String?, val disposition: String? = null)
 
     /** Asks the server about [url] (a HEAD request, falling back to a one-byte range request). Null if it can't be reached. */
     suspend fun probe(url: String, cookie: String, userAgent: String, referer: String): Probe? = withContext(Dispatchers.IO) {
         val headers = requestHeaders(cookie, userAgent, referer)
         runCatching {
             client.newCall(Request.Builder().url(url).headers(headers).head().build()).await().use { r ->
-                if (r.isSuccessful) return@runCatching Probe(r.header("Content-Length")?.toLongOrNull() ?: -1L, r.header("Content-Type")?.substringBefore(';')?.trim())
+                if (r.isSuccessful) return@runCatching Probe(r.header("Content-Length")?.toLongOrNull() ?: -1L, r.header("Content-Type")?.substringBefore(';')?.trim(), r.header("Content-Disposition"))
                 null
             }
         }.getOrNull() ?: runCatching {
             client.newCall(Request.Builder().url(url).headers(headers).header("Range", "bytes=0-0").build()).await().use { r ->
                 if (!r.isSuccessful) return@runCatching null
                 val total = r.header("Content-Range")?.substringAfter('/')?.toLongOrNull() ?: -1L
-                Probe(total, r.header("Content-Type")?.substringBefore(';')?.trim())
+                Probe(total, r.header("Content-Type")?.substringBefore(';')?.trim(), r.header("Content-Disposition"))
             }
         }.getOrNull()
     }

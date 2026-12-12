@@ -17,6 +17,9 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
@@ -127,10 +130,10 @@ fun ZiriNavHost(container: AppContainer) {
                     NavHost(
                         navController = nav, startDestination = "home",
                         modifier = Modifier.fillMaxSize().hazeSource(hazeState),
-                        enterTransition = { enter(targetState.destination.route) },
-                        exitTransition = { exit(initialState.destination.route) },
-                        popEnterTransition = { enter(targetState.destination.route) },
-                        popExitTransition = { exit(initialState.destination.route) },
+                        enterTransition = { enter(initialState.destination.route, targetState.destination.route) },
+                        exitTransition = { exit(initialState.destination.route, targetState.destination.route) },
+                        popEnterTransition = { enter(initialState.destination.route, targetState.destination.route) },
+                        popExitTransition = { exit(initialState.destination.route, targetState.destination.route) },
                     ) {
                         composable("home") {
                             HomeScreen(
@@ -194,8 +197,22 @@ fun ZiriNavHost(container: AppContainer) {
                     }
                 }
 
+                // Asks before a download starts, whichever screen it was requested from.
+                com.ziribrowser.ui.browser.DownloadPrompts(container, onOpenViewer = { nav.navigate("viewer/$it") { launchSingleTop = true } })
+
                 if (onboardingState == false) com.ziribrowser.ui.onboarding.OnboardingScreen { picked ->
                     scope.launch { container.settings.finishOnboarding(picked) }
+                }
+
+                // With the old three-button bar, pages scrolling underneath showed through it behind the buttons: give that strip a solid colour.
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val threeButtons = remember { runCatching { android.provider.Settings.Secure.getInt(context.contentResolver, "navigation_mode", 2) == 0 }.getOrDefault(false) }
+                if (threeButtons && route?.startsWith("viewer") != true && route?.startsWith("play") != true) {
+                    Box(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                            .windowInsetsBottomHeight(WindowInsets.navigationBars)
+                            .background(androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primary, 0.12f)),
+                    )
                 }
 
                 AnimatedVisibility(
@@ -230,15 +247,29 @@ fun ZiriNavHost(container: AppContainer) {
 
 private val smooth = FastOutSlowInEasing
 
-/** The browser rises from below, History slides in from the side, tab-to-tab switches cross-fade. */
-private fun enter(to: String?): EnterTransition = when (to) {
-    "browser" -> slideInVertically(tween(380, easing = smooth)) { it / 10 } + fadeIn(tween(300))
-    "history", "files" -> slideInHorizontally(tween(360, easing = smooth)) { it / 5 } + fadeIn(tween(300))
-    else -> fadeIn(tween(300, delayMillis = 60)) + scaleIn(tween(300, delayMillis = 60, easing = smooth), initialScale = 0.96f)
+private val tabOrder = listOf("home", "bookmarks", "tabs", "downloads", "settings")
+
+/** Which way a switch between bottom-bar tabs moves: +1 towards the right-hand tab, -1 towards the left, 0 if it isn't a tab switch. */
+private fun tabDirection(from: String?, to: String?): Int {
+    val a = tabOrder.indexOf(from?.substringBefore('/')); val b = tabOrder.indexOf(to?.substringBefore('/'))
+    return if (a < 0 || b < 0) 0 else (b - a).coerceIn(-1, 1)
 }
 
-private fun exit(from: String?): ExitTransition = when (from) {
+/** The browser rises from below, History slides in from the side; switching tabs cross-fades with a short slide in the direction of travel. */
+private fun enter(from: String?, to: String?): EnterTransition = when (to) {
+    "browser" -> slideInVertically(tween(380, easing = smooth)) { it / 10 } + fadeIn(tween(300))
+    "history", "files" -> slideInHorizontally(tween(360, easing = smooth)) { it / 5 } + fadeIn(tween(300))
+    else -> {
+        val d = tabDirection(from, to)
+        fadeIn(tween(260, easing = smooth)) + if (d == 0) EnterTransition.None else slideInHorizontally(tween(300, easing = smooth)) { d * it / 12 }
+    }
+}
+
+private fun exit(from: String?, to: String?): ExitTransition = when (from) {
     "browser" -> slideOutVertically(tween(300, easing = smooth)) { it / 10 } + fadeOut(tween(220))
     "history", "files" -> slideOutHorizontally(tween(300, easing = smooth)) { it / 5 } + fadeOut(tween(220))
-    else -> fadeOut(tween(180))
+    else -> {
+        val d = tabDirection(from, to)
+        fadeOut(tween(160, easing = smooth)) + if (d == 0) ExitTransition.None else slideOutHorizontally(tween(300, easing = smooth)) { -d * it / 12 }
+    }
 }

@@ -57,6 +57,7 @@ fun SupportPage(container: AppContainer, onBack: () -> Unit) {
     val pending = stringResource(R.string.support_pending)
     val failed = stringResource(R.string.support_failed)
     val checked = stringResource(R.string.support_checked)
+    val unavailable = stringResource(R.string.support_unavailable)
     LaunchedEffect(Unit) {
         billing.events.collect { e ->
             val text = when (e) {
@@ -65,6 +66,7 @@ fun SupportPage(container: AppContainer, onBack: () -> Unit) {
                 BillingEvent.PENDING -> pending
                 BillingEvent.FAILED -> failed
                 BillingEvent.CHECKED -> checked
+                BillingEvent.UNAVAILABLE -> unavailable
             }
             Toast.makeText(context, text, Toast.LENGTH_LONG).show()
         }
@@ -77,17 +79,21 @@ fun SupportPage(container: AppContainer, onBack: () -> Unit) {
                 Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (!ready && products.isEmpty()) {
+        // Buttons only appear once Google Play has given the prices; before that there is just a short note, not greyed-out controls.
+        val hasProducts = products.isNotEmpty()
+        if (!hasProducts) {
             SettingsCard {
                 Text(
-                    stringResource(R.string.support_unavailable),
+                    stringResource(if (ready) R.string.support_loading else R.string.support_unavailable),
                     Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
-        SectionLabel(stringResource(R.string.supporter))
-        SettingsCard {
+        val supporterPrice = billing.price(Products.SUPPORTER)
+        val tips = Products.TIPS.mapNotNull { id -> billing.price(id)?.let { id to it } }
+        if (supporter || supporterPrice != null) SectionLabel(stringResource(R.string.supporter))
+        if (supporter || supporterPrice != null) SettingsCard {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (supporter) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -96,31 +102,25 @@ fun SupportPage(container: AppContainer, onBack: () -> Unit) {
                     }
                 } else {
                     Text(stringResource(R.string.supporter_desc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    val price = billing.price(Products.SUPPORTER)
-                    Button(
-                        { context.activity()?.let { billing.buy(it, Products.SUPPORTER) } },
-                        Modifier.fillMaxWidth(), enabled = price != null,
-                    ) { Text(if (price != null) stringResource(R.string.support_become, price) else stringResource(R.string.support_loading)) }
-                }
-            }
-        }
-
-        SectionLabel(stringResource(R.string.support_tip_title))
-        SettingsCard {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.support_tip_desc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Products.TIPS.forEach { id ->
-                        val price = billing.price(id)
-                        OutlinedButton(
-                            { context.activity()?.let { billing.buy(it, id) } },
-                            Modifier.weight(1f), enabled = price != null,
-                        ) { Text(price ?: "…", maxLines = 1) }
+                    Button({ context.activity()?.let { billing.buy(it, Products.SUPPORTER) } }, Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.support_become, supporterPrice.orEmpty()))
                     }
                 }
             }
         }
 
-        TextButton({ scope.launch { billing.refresh(announce = true) } }, Modifier.padding(start = 6.dp)) { Text(stringResource(R.string.support_restore)) }
+        if (tips.isNotEmpty()) SectionLabel(stringResource(R.string.support_tip_title))
+        if (tips.isNotEmpty()) SettingsCard {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.support_tip_desc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    tips.forEach { (id, price) ->
+                        OutlinedButton({ context.activity()?.let { billing.buy(it, id) } }, Modifier.weight(1f)) { Text(price, maxLines = 1) }
+                    }
+                }
+            }
+        }
+
+        TextButton({ scope.launch { billing.restore() } }, Modifier.padding(start = 6.dp)) { Text(stringResource(R.string.support_restore)) }
     }
 }

@@ -57,6 +57,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Tab
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -97,7 +98,7 @@ fun SettingsPage(container: AppContainer, page: String, onBack: () -> Unit) {
         "interests" -> InterestsPage(container, onBack)
         "video" -> VideoPage(container, onBack)
         "wallpaper" -> WallpaperPage(container, onBack)
-        "about" -> AboutPage(onBack)
+        "about" -> AboutPage(container, onBack)
         "support" -> SupportPage(container, onBack)
         else -> SettingsPageScaffold(stringResource(R.string.settings), onBack) { Text(stringResource(R.string.nothing_here)) }
     }
@@ -292,7 +293,8 @@ private fun VideoPage(container: AppContainer, onBack: () -> Unit) {
 }
 
 @Composable
-private fun AboutPage(onBack: () -> Unit) {
+private fun AboutPage(container: AppContainer, onBack: () -> Unit) {
+    val supporter by container.settings.isSupporter.collectAsStateWithLifecycle(false)
     val context = LocalContext.current
     val version = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
@@ -306,6 +308,10 @@ private fun AboutPage(onBack: () -> Unit) {
                 Text(stringResource(R.string.ziri_browser), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.version, version), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(stringResource(R.string.browse_download_enjoy), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (supporter) Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(androidx.compose.material.icons.Icons.Rounded.Favorite, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.supporter), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
         val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current

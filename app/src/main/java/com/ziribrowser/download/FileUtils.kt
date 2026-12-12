@@ -30,6 +30,42 @@ object FileUtils {
     /** File types that must never be opened without an explicit warning. */
     private val dangerous = setOf("apk", "exe", "bat", "cmd", "sh", "msi", "jar", "js", "vbs", "scr", "com", "dex", "xapk", "apks", "apkm", "ps1", "lnk", "pkg", "dmg", "app", "hta", "reg", "so")
 
+    /** True when a type says nothing useful about the file. */
+    fun isVagueMime(m: String?): Boolean {
+        val t = m?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+        return t.isEmpty() || t == "application/octet-stream" || t == "binary/octet-stream" || t == "application/force-download" || t == "*/*"
+    }
+
+    /** Recognises common file types from their first bytes; null when unsure. */
+    fun sniffMime(b: ByteArray): String? {
+        fun at(i: Int, s: String) = b.size >= i + s.length && s.indices.all { b[i + it].toInt() and 0xFF == s[it].code }
+        fun u(i: Int) = if (b.size > i) b[i].toInt() and 0xFF else -1
+        return when {
+            u(0) == 0x89 && at(1, "PNG") -> "image/png"
+            u(0) == 0xFF && u(1) == 0xD8 && u(2) == 0xFF -> "image/jpeg"
+            at(0, "GIF8") -> "image/gif"
+            at(0, "RIFF") && at(8, "WEBP") -> "image/webp"
+            at(0, "RIFF") && at(8, "AVI ") -> "video/x-msvideo"
+            at(0, "RIFF") && at(8, "WAVE") -> "audio/wav"
+            at(0, "BM") && b.size > 14 -> "image/bmp"
+            at(4, "ftyp") -> when {
+                at(8, "heic") || at(8, "heix") || at(8, "mif1") -> "image/heic"
+                at(8, "avif") -> "image/avif"
+                at(8, "M4A ") -> "audio/mp4"
+                at(8, "qt  ") -> "video/quicktime"
+                at(8, "3gp") -> "video/3gpp"
+                else -> "video/mp4"
+            }
+            u(0) == 0x1A && u(1) == 0x45 && u(2) == 0xDF && u(3) == 0xA3 -> "video/webm"
+            at(0, "%PDF") -> "application/pdf"
+            at(0, "ID3") || (u(0) == 0xFF && (u(1) and 0xE0) == 0xE0) -> "audio/mpeg"
+            at(0, "OggS") -> "audio/ogg"
+            at(0, "fLaC") -> "audio/flac"
+            at(0, "PK") && u(2) == 3 && u(3) == 4 -> "application/zip"
+            else -> null
+        }
+    }
+
     fun extOf(name: String): String {
         val i = name.lastIndexOf('.')
         return if (i > 0 && i < name.length - 1) name.substring(i + 1).lowercase(Locale.ROOT) else ""

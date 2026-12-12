@@ -102,6 +102,7 @@ fun SettingsScreen(container: AppContainer, onNavigate: (String) -> Unit) {
     val httpsFirst by s.httpsFirst.collectAsStateWithLifecycle(true)
     val rememberVideo by s.rememberVideo.collectAsStateWithLifecycle(true)
     val autoPip by s.autoPip.collectAsStateWithLifecycle(true)
+    val supporter by s.isSupporter.collectAsStateWithLifecycle(false)
     val wallpaper by s.wallpaper.collectAsStateWithLifecycle(WallpaperConfig())
     val dark = isDark(mode)
     val context = LocalContext.current
@@ -232,7 +233,7 @@ fun SettingsScreen(container: AppContainer, onNavigate: (String) -> Unit) {
             SettingsCard {
                 SettingRow(stringResource(R.string.history), icon = Icons.Rounded.History, subtitle = stringResource(R.string.pages_you_ve_visited), onClick = { onNavigate("history") })
                 RowDivider()
-                SettingRow(stringResource(R.string.support_ziri), icon = Icons.Rounded.Favorite, subtitle = stringResource(R.string.support_subtitle), onClick = { onNavigate("settings/support") })
+                SettingRow(stringResource(R.string.support_ziri), icon = Icons.Rounded.Favorite, subtitle = stringResource(if (supporter) R.string.support_owned else R.string.support_subtitle), onClick = { onNavigate("settings/support") })
                 RowDivider()
                 SettingRow(stringResource(R.string.about_ziri), icon = Icons.Rounded.Info, subtitle = stringResource(R.string.version_2, version), onClick = { onNavigate("settings/about") })
             }

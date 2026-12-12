@@ -33,7 +33,14 @@ fun DownloadPrompts(container: AppContainer, onOpenViewer: (Long) -> Unit = {}) 
     val context = LocalContext.current
     val startedText = stringResource(R.string.download_started)
     val scope = rememberCoroutineScope()
-    val pending by container.pendingDownload.collectAsStateWithLifecycle()
+    val asked by container.pendingDownload.collectAsStateWithLifecycle()
+    // The dialog waits a moment for the server to say what the file really is, so the proposed name has the right extension.
+    var pending by remember { mutableStateOf<DownloadRequest?>(null) }
+    androidx.compose.runtime.LaunchedEffect(asked) {
+        pending = null
+        val r = asked ?: return@LaunchedEffect
+        pending = container.downloads.completeRequest(r)
+    }
     var duplicate by remember { mutableStateOf<Pair<DownloadRequest, DownloadEntity>?>(null) }
 
     fun start(req: DownloadRequest, allowDuplicate: Boolean, view: Boolean = false) {

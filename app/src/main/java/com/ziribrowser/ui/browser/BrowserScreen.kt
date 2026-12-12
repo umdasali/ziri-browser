@@ -19,6 +19,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
@@ -209,24 +211,17 @@ fun BrowserScreen(container: AppContainer, onClose: () -> Unit, onNavigate: (Str
     }
 
     // ---- immersive chrome: bars hide while scrolling down, return when scrolling up ----------------
-    val chromeHidden by tabsMgr.chromeHidden.collectAsStateWithLifecycle()
     val torState by tabsMgr.torState.collectAsStateWithLifecycle()
     val torReady = torState is com.ziribrowser.tor.TorState.Ready
     val torOnForAll = torState !is com.ziribrowser.tor.TorState.Off && !tab.isTor
     // A tab a link opened is about to load that link, so it must not grab the keyboard like a blank new tab does.
     var editing by remember(tab.id) { mutableStateOf(tab.url.isEmpty() && tab.openerId == null) }
     var hadFocus by remember { mutableStateOf(false) }
-    val barsVisible = !chromeHidden || focused || editing || findOpen || menuOpen || tab.sslProblem != null || tab.insecure != null || tab.url.isEmpty()
-    val topPad by androidx.compose.animation.core.animateDpAsState(if (barsVisible) 56.dp else 0.dp, androidx.compose.animation.core.tween(200), label = "topPad")
-    val bottomPad by androidx.compose.animation.core.animateDpAsState(if (barsVisible) 60.dp else 0.dp, androidx.compose.animation.core.tween(200), label = "bottomPad")
+    // The address bar, bottom bar and system bars stay put while scrolling: nothing resizes under the page, so nothing jumps.
+    val barsVisible = true
+    val topPad = 56.dp
+    val bottomPad = 60.dp
     val pageView = LocalView.current
-    DisposableEffect(barsVisible) {
-        val window = (context as? Activity)?.window
-        val c = window?.let { WindowCompat.getInsetsController(it, pageView) }
-        c?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (barsVisible) c?.show(WindowInsetsCompat.Type.systemBars()) else c?.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose { }
-    }
     DisposableEffect(Unit) {
         onDispose {
             val window = (context as? Activity)?.window
@@ -318,6 +313,12 @@ fun BrowserScreen(container: AppContainer, onClose: () -> Unit, onNavigate: (Str
                 )
             }
         }
+
+        // The bars sit on a band tinted with the theme colour that runs behind the system bars too, so the clock row and the
+        // navigation buttons match the app and the page never shows through them.
+        val bandColor = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primary, 0.12f)
+        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(bandColor).windowInsetsPadding(WindowInsets.statusBars).height(topPad))
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(bandColor).windowInsetsPadding(WindowInsets.navigationBars).height(bottomPad))
 
         // ---- top bar: slim address bar (site name when not editing) -----------------------------
         AnimatedVisibility(
@@ -600,7 +601,6 @@ DownloadStrip(container) { onNavigate("downloads") }
         )
     }
 
-    DownloadPrompts(container, onOpenViewer = { onNavigate("viewer/$it") })
 }
 
 @Composable
