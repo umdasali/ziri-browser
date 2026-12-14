@@ -684,4 +684,17 @@
     <string name="support_failed">خریداری مکمل نہیں ہو سکی۔</string>
     <string name="support_checked">Google Play کے ساتھ آپ کی خریداریاں چیک کر لی گئیں۔</string>
     <string name="support_restore">خریداریاں بحال کریں</string>
+    <string name="voice_search">صوتی تلاش</string>
+    <string name="scan_qr_code">QR کوڈ اسکین کریں</string>
+    <string name="qr_scan_unavailable">اس آلے پر QR اسکین دستیاب نہیں</string>
+    <string name="home_page">ہوم پیج</string>
+    <string name="home_page_desc">ہر نئے ٹیب میں کھلے گا۔ خالی ایڈریس بار سے شروع کرنے کے لیے خالی چھوڑیں۔</string>
+    <string name="home_page_invalid">کسی ویب سائٹ کا پتہ درج کریں، جیسے example.com</string>
+    <string name="new_tor_identity">نئی Tor شناخت</string>
+    <string name="new_tor_identity_done">نئی Tor شناخت تیار ہے۔ Tor صفحات دوبارہ لوڈ کیے گئے۔</string>
+    <string name="new_tor_identity_failed">ابھی شناخت تبدیل نہیں ہو سکی۔ چند سیکنڈ انتظار کریں اور دوبارہ کوشش کریں۔</string>
+    <string name="tor_bridges">Tor برجز</string>
+    <string name="tor_bridges_desc">اگر آپ کا نیٹ ورک Tor کو بلاک کرتا ہے تو برجز یہاں پیسٹ کریں، ہر لائن میں ایک (مثلاً 203.0.113.5:443)۔ صرف سادہ برجز سپورٹ ہیں۔</string>
+    <string name="tor_bridges_invalid">کچھ لائنیں درست برج نہیں ہیں۔ IP:port شکل استعمال کریں، چاہیں تو آخر میں فنگر پرنٹ۔</string>
+    <string name="popup_blocked">پاپ اپ بلاک کر دیا گیا</string>
 </resources>

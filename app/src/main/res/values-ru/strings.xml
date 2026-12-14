@@ -690,4 +690,17 @@
     <string name="support_failed">Покупка не состоялась.</string>
     <string name="support_checked">Покупки проверены через Google Play.</string>
     <string name="support_restore">Восстановить покупки</string>
+    <string name="voice_search">Голосовой поиск</string>
+    <string name="scan_qr_code">Сканировать QR-код</string>
+    <string name="qr_scan_unavailable">Сканирование QR недоступно на этом устройстве</string>
+    <string name="home_page">Домашняя страница</string>
+    <string name="home_page_desc">Открывается в каждой новой вкладке. Оставьте пустым, чтобы начинать с пустой адресной строки.</string>
+    <string name="home_page_invalid">Введите адрес сайта, например example.com</string>
+    <string name="new_tor_identity">Новая личность Tor</string>
+    <string name="new_tor_identity_done">Новая личность Tor готова. Страницы Tor перезагружены.</string>
+    <string name="new_tor_identity_failed">Пока не удалось сменить личность. Подождите несколько секунд и повторите попытку.</string>
+    <string name="tor_bridges">Мосты Tor</string>
+    <string name="tor_bridges_desc">Если ваша сеть блокирует Tor, вставьте сюда мосты, по одному в строке (например, 203.0.113.5:443). Поддерживаются только обычные мосты.</string>
+    <string name="tor_bridges_invalid">Некоторые строки не являются допустимыми мостами. Используйте формат IP:порт, при желании с отпечатком.</string>
+    <string name="popup_blocked">Всплывающее окно заблокировано</string>
 </resources>

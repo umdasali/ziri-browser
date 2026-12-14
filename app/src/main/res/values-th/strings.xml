@@ -681,4 +681,17 @@
     <string name="support_failed">การซื้อไม่สำเร็จ</string>
     <string name="support_checked">ตรวจสอบการซื้อของคุณกับ Google Play แล้ว</string>
     <string name="support_restore">กู้คืนการซื้อ</string>
+    <string name="voice_search">ค้นหาด้วยเสียง</string>
+    <string name="scan_qr_code">สแกนคิวอาร์โค้ด</string>
+    <string name="qr_scan_unavailable">อุปกรณ์นี้ไม่รองรับการสแกน QR</string>
+    <string name="home_page">หน้าแรก</string>
+    <string name="home_page_desc">เปิดในทุกแท็บใหม่ เว้นว่างไว้เพื่อเริ่มด้วยแถบที่อยู่ว่าง</string>
+    <string name="home_page_invalid">ป้อนที่อยู่เว็บไซต์ เช่น example.com</string>
+    <string name="new_tor_identity">ตัวตน Tor ใหม่</string>
+    <string name="new_tor_identity_done">ตัวตน Tor ใหม่พร้อมแล้ว โหลดหน้า Tor ใหม่แล้ว</string>
+    <string name="new_tor_identity_failed">ยังเปลี่ยนตัวตนไม่ได้ รอสักครู่แล้วลองอีกครั้ง</string>
+    <string name="tor_bridges">บริดจ์ Tor</string>
+    <string name="tor_bridges_desc">หากเครือข่ายของคุณบล็อก Tor ให้วางบริดจ์ที่นี่ บรรทัดละหนึ่งรายการ (เช่น 203.0.113.5:443) รองรับเฉพาะบริดจ์แบบธรรมดา</string>
+    <string name="tor_bridges_invalid">บางบรรทัดไม่ใช่บริดจ์ที่ถูกต้อง ใช้รูปแบบ IP:พอร์ต และอาจตามด้วยลายนิ้วมือ</string>
+    <string name="popup_blocked">บล็อกป๊อปอัปแล้ว</string>
 </resources>

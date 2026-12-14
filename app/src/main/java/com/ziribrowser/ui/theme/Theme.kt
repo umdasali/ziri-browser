@@ -157,6 +157,9 @@ private val ZiriShapes = Shapes(
     extraLarge = RoundedCornerShape(32.dp),
 )
 
+/** The dark colour scheme, offered while the light theme is on, for screens that sit on a dark wallpaper (null when already dark). */
+val LocalDarkAlternative = androidx.compose.runtime.staticCompositionLocalOf<ColorScheme?> { null }
+
 @Composable
 fun ZiriTheme(
     mode: ThemeMode,
@@ -170,6 +173,9 @@ fun ZiriTheme(
     val scheme = buildScheme(color.seed(dark), dark, amoled).animated()
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * textSize.scale)) {
-        MaterialTheme(colorScheme = scheme, typography = typography(font.fontFamily()), shapes = ZiriShapes, content = content)
+        val alt = if (dark) null else androidx.compose.runtime.remember(color, amoled) { buildScheme(color.seed(true), true, amoled) }
+        CompositionLocalProvider(LocalDarkAlternative provides alt) {
+            MaterialTheme(colorScheme = scheme, typography = typography(font.fontFamily()), shapes = ZiriShapes, content = content)
+        }
     }
 }

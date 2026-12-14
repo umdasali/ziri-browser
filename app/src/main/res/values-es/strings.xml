@@ -687,4 +687,17 @@
     <string name="support_failed">No se pudo completar la compra.</string>
     <string name="support_checked">Se han comprobado tus compras con Google Play.</string>
     <string name="support_restore">Restaurar compras</string>
+    <string name="voice_search">Búsqueda por voz</string>
+    <string name="scan_qr_code">Escanear código QR</string>
+    <string name="qr_scan_unavailable">El escaneo de QR no está disponible en este dispositivo</string>
+    <string name="home_page">Página de inicio</string>
+    <string name="home_page_desc">Se abre en cada pestaña nueva. Déjala vacía para empezar con la barra de direcciones en blanco.</string>
+    <string name="home_page_invalid">Introduce la dirección de un sitio web, como example.com</string>
+    <string name="new_tor_identity">Nueva identidad de Tor</string>
+    <string name="new_tor_identity_done">Nueva identidad de Tor lista. Se recargaron las páginas de Tor.</string>
+    <string name="new_tor_identity_failed">Aún no se pudo cambiar la identidad. Espera unos segundos e inténtalo de nuevo.</string>
+    <string name="tor_bridges">Puentes de Tor</string>
+    <string name="tor_bridges_desc">Si tu red bloquea Tor, pega aquí los puentes, uno por línea (por ejemplo 203.0.113.5:443). Solo se admiten puentes simples.</string>
+    <string name="tor_bridges_invalid">Algunas líneas no son puentes válidos. Usa el formato IP:puerto, opcionalmente seguido de una huella.</string>
+    <string name="popup_blocked">Ventana emergente bloqueada</string>
 </resources>

@@ -684,4 +684,17 @@
     <string name="support_failed">خرید انجام نشد.</string>
     <string name="support_checked">خریدهای شما با Google Play بررسی شد.</string>
     <string name="support_restore">بازیابی خریدها</string>
+    <string name="voice_search">جستجوی صوتی</string>
+    <string name="scan_qr_code">اسکن کد QR</string>
+    <string name="qr_scan_unavailable">اسکن QR در این دستگاه در دسترس نیست</string>
+    <string name="home_page">صفحه اصلی</string>
+    <string name="home_page_desc">در هر زبانه جدید باز می‌شود. برای شروع با نوار آدرس خالی، آن را خالی بگذارید.</string>
+    <string name="home_page_invalid">آدرس یک وب‌سایت وارد کنید، مثل example.com</string>
+    <string name="new_tor_identity">هویت جدید Tor</string>
+    <string name="new_tor_identity_done">هویت جدید Tor آماده است. صفحه‌های Tor دوباره بارگیری شدند.</string>
+    <string name="new_tor_identity_failed">هنوز نمی‌توان هویت را تغییر داد. چند ثانیه صبر کنید و دوباره تلاش کنید.</string>
+    <string name="tor_bridges">پل‌های Tor</string>
+    <string name="tor_bridges_desc">اگر شبکه شما Tor را مسدود می‌کند، پل‌ها را اینجا بچسبانید، هر پل در یک خط (مثلاً 203.0.113.5:443). فقط پل‌های ساده پشتیبانی می‌شوند.</string>
+    <string name="tor_bridges_invalid">برخی خطوط پل معتبر نیستند. از قالب IP:port و در صورت تمایل اثر انگشت بعد از آن استفاده کنید.</string>
+    <string name="popup_blocked">پنجره بازشو مسدود شد</string>
 </resources>

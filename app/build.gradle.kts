@@ -15,8 +15,8 @@ android {
         // 29+ so downloads use scoped storage (MediaStore) instead of legacy storage permissions.
         minSdk = 29
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.2.2"
+        versionCode = 14
+        versionName = "0.2.3"
     }
 
     // Release signing: put the details in keystore.properties (kept out of git, see keystore.properties.example).
@@ -103,6 +103,8 @@ dependencies {
     implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.media3.session)
     implementation(libs.tor.android)
+    // QR scanning through Google Play services: no camera permission or camera code in Ziri, and nothing is sent anywhere.
+    implementation(libs.play.code.scanner)
     implementation(libs.jtorctl)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)

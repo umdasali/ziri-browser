@@ -687,4 +687,17 @@
     <string name="support_failed">L\'achat n\'a pas abouti.</string>
     <string name="support_checked">Vos achats ont été vérifiés auprès de Google Play.</string>
     <string name="support_restore">Restaurer les achats</string>
+    <string name="voice_search">Recherche vocale</string>
+    <string name="scan_qr_code">Scanner un code QR</string>
+    <string name="qr_scan_unavailable">Le scan de QR n\'est pas disponible sur cet appareil</string>
+    <string name="home_page">Page d\'accueil</string>
+    <string name="home_page_desc">S\'ouvre dans chaque nouvel onglet. Laissez vide pour démarrer avec une barre d\'adresse vide.</string>
+    <string name="home_page_invalid">Saisissez l\'adresse d\'un site, comme example.com</string>
+    <string name="new_tor_identity">Nouvelle identité Tor</string>
+    <string name="new_tor_identity_done">Nouvelle identité Tor prête. Les pages Tor ont été rechargées.</string>
+    <string name="new_tor_identity_failed">Impossible de changer d\'identité pour le moment. Attendez quelques secondes et réessayez.</string>
+    <string name="tor_bridges">Ponts Tor</string>
+    <string name="tor_bridges_desc">Si votre réseau bloque Tor, collez des ponts ici, un par ligne (par exemple 203.0.113.5:443). Seuls les ponts simples sont pris en charge.</string>
+    <string name="tor_bridges_invalid">Certaines lignes ne sont pas des ponts valides. Utilisez le format IP:port, éventuellement suivi d\'une empreinte.</string>
+    <string name="popup_blocked">Fenêtre contextuelle bloquée</string>
 </resources>

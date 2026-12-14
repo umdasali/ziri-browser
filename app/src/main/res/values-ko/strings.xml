@@ -681,4 +681,17 @@
     <string name="support_failed">구매가 완료되지 않았습니다.</string>
     <string name="support_checked">Google Play에서 구매 내역을 확인했습니다.</string>
     <string name="support_restore">구매 복원</string>
+    <string name="voice_search">음성 검색</string>
+    <string name="scan_qr_code">QR 코드 스캔</string>
+    <string name="qr_scan_unavailable">이 기기에서는 QR 스캔을 사용할 수 없습니다</string>
+    <string name="home_page">홈페이지</string>
+    <string name="home_page_desc">새 탭을 열 때마다 열립니다. 비워 두면 빈 주소창으로 시작합니다.</string>
+    <string name="home_page_invalid">example.com처럼 웹사이트 주소를 입력하세요</string>
+    <string name="new_tor_identity">새 Tor 신원</string>
+    <string name="new_tor_identity_done">새 Tor 신원이 준비되었습니다. Tor 페이지를 다시 불러왔습니다.</string>
+    <string name="new_tor_identity_failed">아직 신원을 바꿀 수 없습니다. 몇 초 기다린 후 다시 시도하세요.</string>
+    <string name="tor_bridges">Tor 브리지</string>
+    <string name="tor_bridges_desc">네트워크에서 Tor를 차단한다면 브리지를 한 줄에 하나씩 붙여 넣으세요(예: 203.0.113.5:443). 일반 브리지만 지원됩니다.</string>
+    <string name="tor_bridges_invalid">올바르지 않은 브리지 줄이 있습니다. IP:포트 형식을 사용하고 필요하면 지문을 뒤에 붙이세요.</string>
+    <string name="popup_blocked">팝업을 차단했습니다</string>
 </resources>

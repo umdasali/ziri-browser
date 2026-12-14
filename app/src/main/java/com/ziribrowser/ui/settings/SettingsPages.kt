@@ -50,6 +50,10 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -160,6 +164,9 @@ private fun BrowsingPage(container: AppContainer, onBack: () -> Unit) {
     val webZoom by s.webTextZoom.collectAsStateWithLifecycle(100)
     var zoom by remember(webZoom) { mutableFloatStateOf(webZoom.toFloat()) }
     val pullRefresh by s.pullToRefresh.collectAsStateWithLifecycle(true)
+    val homePage by s.homePage.collectAsStateWithLifecycle("")
+    var editHome by remember { mutableStateOf(false) }
+    if (editHome) HomePageDialog(homePage, onDismiss = { editHome = false }, onSave = { scope.launch { s.setHomePage(it) }; editHome = false })
     SettingsPageScaffold(stringResource(R.string.search_amp_browsing), onBack) {
         SectionLabel(stringResource(R.string.search_engine))
         SettingsCard {
@@ -174,6 +181,10 @@ private fun BrowsingPage(container: AppContainer, onBack: () -> Unit) {
                     if (e == engine) Icon(Icons.Rounded.Check, stringResource(R.string.selected), tint = MaterialTheme.colorScheme.primary)
                 }
             }
+        }
+        SectionLabel(stringResource(R.string.home_page))
+        SettingsCard {
+            SettingRow(stringResource(R.string.home_page), icon = Icons.Rounded.Home, subtitle = homePage.ifBlank { stringResource(R.string.home_page_desc) }, onClick = { editHome = true })
         }
         SectionLabel(stringResource(R.string.web_page_text_size))
         SettingsCard {
@@ -210,6 +221,9 @@ private fun PrivacyPage(container: AppContainer, onBack: () -> Unit) {
     var clearing by remember { mutableStateOf(false) }
     var showPermissions by remember { mutableStateOf(false) }
     var closeTabs by remember { mutableStateOf(false) }
+    val bridges by s.torBridges.collectAsStateWithLifecycle("")
+    var editBridges by remember { mutableStateOf(false) }
+    if (editBridges) BridgesDialog(bridges, onDismiss = { editBridges = false }, onSave = { scope.launch { s.setTorBridges(it) }; editBridges = false })
 
     SettingsPageScaffold(stringResource(R.string.privacy_amp_security), onBack) {
         SectionLabel(stringResource(R.string.connections))
@@ -232,6 +246,10 @@ private fun PrivacyPage(container: AppContainer, onBack: () -> Unit) {
             ToggleRow(stringResource(R.string.cookies_and_site_data), stringResource(R.string.signs_you_out_of_most_sites), exit.cookies, Icons.Rounded.Cookie) { scope.launch { s.setExitCookies(it) } }
             RowDivider()
             ToggleRow(stringResource(R.string.cached_images_and_files), stringResource(R.string.frees_up_storage), exit.cache, Icons.Rounded.Delete) { scope.launch { s.setExitCache(it) } }
+        }
+        SectionLabel(stringResource(R.string.tor))
+        SettingsCard {
+            SettingRow(stringResource(R.string.tor_bridges), icon = Icons.Rounded.Shield, subtitle = if (bridges.isBlank()) stringResource(R.string.off) else stringResource(R.string.on), onClick = { editBridges = true })
         }
         SectionLabel(stringResource(R.string.site_data))
         SettingsCard {
@@ -357,13 +375,19 @@ private fun WallpaperPage(container: AppContainer, onBack: () -> Unit) {
     }
     fun pickPhoto() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
 
+    var previewDark = false
     SettingsPageScaffold(stringResource(R.string.wallpaper), onBack) {
         // ---- live preview ----------------------------------------------------------------------------
         val scheme = MaterialTheme.colorScheme
+        // Same decision the app makes: a dark picture under the light theme is shown with the dark colours.
+        val darkAlt = com.ziribrowser.ui.theme.LocalDarkAlternative.current
+        previewDark = darkAlt != null && com.ziribrowser.ui.rememberWallpaperNeedsDarkInk(wp, photo)
+        MaterialTheme(colorScheme = if (previewDark) darkAlt!! else scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+        val scheme = MaterialTheme.colorScheme
         Box(Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(28.dp)).background(scheme.background)) {
             if (wp.kind != WallpaperKind.NONE) {
-                WallpaperPicture(wp.copy(fade = fade.toInt(), blur = blur.toInt()), photo)
-                Box(Modifier.fillMaxSize().background(scheme.background.copy(alpha = fade / 100f)))
+                WallpaperPicture(com.ziribrowser.ui.effectiveWallpaper(wp.copy(fade = fade.toInt(), blur = blur.toInt())), photo)
+                Box(Modifier.fillMaxSize().background(scheme.background.copy(alpha = com.ziribrowser.ui.rememberReadableFade(wp, photo, fade / 100f, asDark = false))))
             }
             GlassSurface(Modifier.align(Alignment.Center).fillMaxWidth(0.8f), shape = CircleShape, strong = true) {
                 Row(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -371,6 +395,7 @@ private fun WallpaperPage(container: AppContainer, onBack: () -> Unit) {
                     Text("  " + stringResource(R.string.search_or_type_url), color = scheme.onSurfaceVariant)
                 }
             }
+        }
         }
 
         SectionLabel(stringResource(R.string.choose_a_wallpaper))
@@ -419,20 +444,26 @@ private fun WallpaperPage(container: AppContainer, onBack: () -> Unit) {
         }
 
         SectionLabel(stringResource(R.string.adjust))
+        // Text must stay readable, so a picture is never shown with less fade or blur than this. The sliders start at that floor, so every
+        // position of them really changes the picture (instead of the first part of the track doing nothing).
+        val minFade = (com.ziribrowser.ui.rememberReadableFade(wp, photo, 0f, asDark = previewDark) * 100).toInt().coerceAtMost(89)
+        val minBlur = com.ziribrowser.ui.effectiveWallpaper(wp.copy(blur = 0)).blur.coerceAtMost(24)
+        val shownFade = fade.coerceIn(minFade.toFloat(), 90f)
+        val shownBlur = blur.coerceIn(minBlur.toFloat(), 25f)
         SettingsCard {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.fade), fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                    Text("${fade.toInt()}%", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text("${shownFade.toInt()}%", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
                 Text(stringResource(R.string.blends_the_picture_into_the_theme_so_t), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Slider(fade, { fade = it }, onValueChangeFinished = { scope.launch { s.setWallpaperFade(fade.toInt()) } }, valueRange = 0f..90f)
-                if (Build.VERSION.SDK_INT >= 31) {
+                Slider(shownFade, { fade = it }, onValueChangeFinished = { scope.launch { s.setWallpaperFade(fade.toInt()) } }, valueRange = minFade.toFloat()..90f)
+                if (Build.VERSION.SDK_INT >= 31 && wp.kind == WallpaperKind.CUSTOM) { // blurring a smooth built-in gradient changes nothing
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.blur), fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                        Text("${blur.toInt()}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text("${shownBlur.toInt()}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     }
-                    Slider(blur, { blur = it }, onValueChangeFinished = { scope.launch { s.setWallpaperBlur(blur.toInt()) } }, valueRange = 0f..25f)
+                    Slider(shownBlur, { blur = it }, onValueChangeFinished = { scope.launch { s.setWallpaperBlur(blur.toInt()) } }, valueRange = minBlur.toFloat()..25f)
                 }
             }
         }
@@ -667,4 +698,52 @@ private fun DownloadsSettingsPage(container: AppContainer, onBack: () -> Unit) {
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }
+}
+
+
+@Composable
+private fun HomePageDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by remember { mutableStateOf(current) }
+    val address = com.ziribrowser.browser.UrlUtils.asWebAddress(text)
+    val invalid = text.isNotBlank() && address == null
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.home_page)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.home_page_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(
+                    text, { text = it }, singleLine = true, isError = invalid, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.website_e_g_youtube_com)) },
+                    supportingText = if (invalid) ({ Text(stringResource(R.string.home_page_invalid)) }) else null,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri),
+                )
+            }
+        },
+        confirmButton = { TextButton({ onSave(address.orEmpty()) }, enabled = !invalid) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun BridgesDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by remember { mutableStateOf(current) }
+    val lines = com.ziribrowser.tor.Bridges.parse(text)
+    val invalid = lines == null
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.tor_bridges)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.tor_bridges_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(
+                    text, { text = it }, isError = invalid, minLines = 3, maxLines = 8, modifier = Modifier.fillMaxWidth(),
+                    supportingText = if (invalid) ({ Text(stringResource(R.string.tor_bridges_invalid)) }) else null,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri),
+                )
+            }
+        },
+        confirmButton = { TextButton({ onSave(lines.orEmpty().joinToString("\n")) }, enabled = !invalid) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }

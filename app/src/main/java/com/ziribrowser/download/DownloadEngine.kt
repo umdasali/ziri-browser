@@ -58,6 +58,8 @@ data class DownloadRequest(
     val isPrivate: Boolean = false,
     /** From a Tor tab: this download may only ever run through Tor (never direct, even after the Tor tab is closed). */
     val viaTor: Boolean = false,
+    /** A file the page produced in memory (a blob: or data: link) that Ziri already holds in the cache; [url] is then the page's address, shown as the source. */
+    val localFile: java.io.File? = null,
 )
 
 /** True for HLS streaming playlists (.m3u8), which are downloaded segment by segment. */
@@ -171,6 +173,7 @@ class DownloadEngine(
     }
 
     suspend fun enqueue(request: DownloadRequest, allowDuplicate: Boolean = false): EnqueueResult {
+        if (request.localFile != null) return saveLocal(request)
         var req = request
         val uri = runCatching { Uri.parse(req.url) }.getOrNull()
         if (uri == null || (uri.scheme != "http" && uri.scheme != "https") || uri.host.isNullOrEmpty()) {
@@ -242,6 +245,43 @@ class DownloadEngine(
         if (req.viaTor) torIds += id
         launchJob(id)
         return EnqueueResult.Started(id)
+    }
+
+    /** Saves a file the page generated itself (blob: / data: links, which have no address the server could be asked for). */
+    private suspend fun saveLocal(req: DownloadRequest): EnqueueResult = withContext(Dispatchers.IO) {
+        val src = req.localFile!!
+        try {
+            var mime = req.mimeType?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+            if (FileUtils.isVagueMime(mime)) {
+                val head = ByteArray(64)
+                val n = src.inputStream().use { it.read(head) }.coerceAtLeast(0)
+                mime = FileUtils.sniffMime(head.copyOf(n)) ?: "application/octet-stream"
+            }
+            val filename = FileUtils.localName(req.contentDisposition, mime, req.title)
+            val category = FileUtils.categoryOf(filename, mime)
+            val size = src.length()
+            val free = runCatching { StatFs(Environment.getExternalStorageDirectory().path).availableBytes }.getOrNull()
+            if (free != null && free < size + 16L * 1024 * 1024) return@withContext EnqueueResult.Rejected(ziriString(R.string.not_enough_free_storage_for_this_file))
+            val target = runCatching { createPendingFile(filename, mime, category) }.getOrNull()
+                ?: return@withContext EnqueueResult.Rejected(ziriString(R.string.could_not_create_the_file_in_your_downlo))
+            try {
+                context.contentResolver.openOutputStream(target.first, "w")!!.use { out -> src.inputStream().use { it.copyTo(out) } }
+                context.contentResolver.update(target.first, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+            } catch (e: Exception) {
+                runCatching { context.contentResolver.delete(target.first, null, null) }
+                return@withContext EnqueueResult.Rejected(ziriString(R.string.could_not_create_the_file_in_your_downlo))
+            }
+            val entity = DownloadEntity(
+                filename = target.second, url = req.url, mimeType = mime, category = category.name, fileSize = size, downloadedSize = size,
+                status = DownloadStatus.COMPLETED, fileUri = target.first.toString(), isPrivate = req.isPrivate,
+                referer = "", completedAt = System.currentTimeMillis(),
+            )
+            val id = dao.insert(entity)
+            runCatching { DownloadNotifications.completed(context, entity.copy(id = id)) }
+            EnqueueResult.Started(id)
+        } finally {
+            src.delete()
+        }
     }
 
     /** Creates a hidden "pending" file under Downloads/Ziri/<Category>. MediaStore picks a free name if needed. */
@@ -723,6 +763,7 @@ class DownloadEngine(
      * of the file are looked at. Without this such a file was saved as "something.bin".
      */
     suspend fun completeRequest(req: DownloadRequest): DownloadRequest {
+        if (req.localFile != null) return req
         if (!FileUtils.isVagueMime(req.mimeType)) return req
         val p = withTimeoutOrNull(6000) { probe(req.url, req.cookie, req.userAgent, req.referer) }
         var mime = p?.mime?.takeUnless { FileUtils.isVagueMime(it) }

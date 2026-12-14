@@ -684,4 +684,17 @@
     <string name="support_failed">కొనుగోలు పూర్తి కాలేదు.</string>
     <string name="support_checked">Google Playతో మీ కొనుగోళ్లు తనిఖీ చేయబడ్డాయి.</string>
     <string name="support_restore">కొనుగోళ్లను పునరుద్ధరించండి</string>
+    <string name="voice_search">వాయిస్ సెర్చ్</string>
+    <string name="scan_qr_code">QR కోడ్ స్కాన్ చేయండి</string>
+    <string name="qr_scan_unavailable">ఈ పరికరంలో QR స్కానింగ్ అందుబాటులో లేదు</string>
+    <string name="home_page">హోమ్ పేజీ</string>
+    <string name="home_page_desc">ప్రతి కొత్త ట్యాబ్‌లో తెరుచుకుంటుంది. ఖాళీ అడ్రస్ బార్‌తో ప్రారంభించడానికి ఖాళీగా ఉంచండి.</string>
+    <string name="home_page_invalid">example.com వంటి వెబ్‌సైట్ చిరునామాను నమోదు చేయండి</string>
+    <string name="new_tor_identity">కొత్త Tor గుర్తింపు</string>
+    <string name="new_tor_identity_done">కొత్త Tor గుర్తింపు సిద్ధంగా ఉంది. Tor పేజీలు మళ్లీ లోడ్ అయ్యాయి.</string>
+    <string name="new_tor_identity_failed">ఇప్పుడే గుర్తింపును మార్చలేకపోయాం. కొన్ని సెకన్లు వేచి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="tor_bridges">Tor బ్రిడ్జ్‌లు</string>
+    <string name="tor_bridges_desc">మీ నెట్‌వర్క్ Tor‌ను బ్లాక్ చేస్తే, బ్రిడ్జ్‌లను ఇక్కడ అతికించండి, ప్రతి లైన్‌లో ఒకటి (ఉదా. 203.0.113.5:443). సాధారణ బ్రిడ్జ్‌లు మాత్రమే మద్దతు.</string>
+    <string name="tor_bridges_invalid">కొన్ని లైన్‌లు చెల్లుబాటు అయ్యే బ్రిడ్జ్‌లు కావు. IP:port రూపాన్ని ఉపయోగించండి, కావాలంటే ఫింగర్‌ప్రింట్ జోడించండి.</string>
+    <string name="popup_blocked">పాప్-అప్ బ్లాక్ చేయబడింది</string>
 </resources>

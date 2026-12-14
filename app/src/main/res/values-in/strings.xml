@@ -681,4 +681,17 @@
     <string name="support_failed">Pembelian tidak berhasil.</string>
     <string name="support_checked">Pembelian Anda sudah diperiksa di Google Play.</string>
     <string name="support_restore">Pulihkan pembelian</string>
+    <string name="voice_search">Pencarian suara</string>
+    <string name="scan_qr_code">Pindai kode QR</string>
+    <string name="qr_scan_unavailable">Pemindaian QR tidak tersedia di perangkat ini</string>
+    <string name="home_page">Beranda</string>
+    <string name="home_page_desc">Dibuka di setiap tab baru. Biarkan kosong untuk memulai dengan bilah alamat kosong.</string>
+    <string name="home_page_invalid">Masukkan alamat situs web, seperti example.com</string>
+    <string name="new_tor_identity">Identitas Tor baru</string>
+    <string name="new_tor_identity_done">Identitas Tor baru siap. Halaman Tor dimuat ulang.</string>
+    <string name="new_tor_identity_failed">Belum bisa mengganti identitas. Tunggu beberapa detik lalu coba lagi.</string>
+    <string name="tor_bridges">Bridge Tor</string>
+    <string name="tor_bridges_desc">Jika jaringan Anda memblokir Tor, tempel bridge di sini, satu per baris (misalnya 203.0.113.5:443). Hanya bridge biasa yang didukung.</string>
+    <string name="tor_bridges_invalid">Beberapa baris bukan bridge yang valid. Gunakan format IP:port, boleh diikuti sidik jari.</string>
+    <string name="popup_blocked">Pop-up diblokir</string>
 </resources>

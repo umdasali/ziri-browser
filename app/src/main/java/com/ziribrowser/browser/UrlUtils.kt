@@ -19,6 +19,15 @@ object UrlUtils {
         return engine.queryUrl + encodeQuery(text)
     }
 
+    /** A web address typed into a settings field ("example.com" or "https://example.com/start"), made loadable; null if it isn't one. Never a search. */
+    fun asWebAddress(input: String): String? {
+        val text = input.trim()
+        if (text.isEmpty() || text.any { it.isWhitespace() }) return null
+        val url = if (text.startsWith("http://", true) || text.startsWith("https://", true)) text
+            else if (domainRegex.matches(text) || localhostRegex.matches(text) || ipRegex.matches(text)) "https://$text" else return null
+        return url.takeIf { isHttp(it) && rawHost(it).isNotEmpty() }
+    }
+
     private val ipv4Regex = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
 
     /** Host name exactly as written in [url] (no "www." stripping), or empty when it can't be parsed. */

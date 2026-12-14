@@ -4,6 +4,8 @@ import com.ziribrowser.ziriString
 import com.ziribrowser.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -113,6 +115,8 @@ fun ZiriNavHost(container: AppContainer) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val showBar = onboardingDone && route != null && route != "browser" && route?.startsWith("viewer") != true && route?.startsWith("play") != true
     val hazeState = rememberHazeState()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var screenHeight by remember { androidx.compose.runtime.mutableStateOf(0.dp) }
     val barClearance = if (showBar) 92.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
 
     val wallpaper by container.settings.wallpaper.collectAsStateWithLifecycle(com.ziribrowser.data.WallpaperConfig())
@@ -122,11 +126,19 @@ fun ZiriNavHost(container: AppContainer) {
     // "Home only" shows the picture on the home screen alone; "Everywhere" on every screen except the browser.
     val wallpaperActive = wallpaper.everywhere || route == "home" || route == null
 
+    val needsDarkInk = com.ziribrowser.ui.rememberWallpaperNeedsDarkInk(wallpaper, photo)
+    val darkAlt = com.ziribrowser.ui.theme.LocalDarkAlternative.current
+    val darkInk = needsDarkInk && darkAlt != null && wallpaperActive && route != "browser" && !route.orEmpty().startsWith("viewer") && !route.orEmpty().startsWith("play")
+    androidx.compose.runtime.SideEffect { container.darkInk.value = darkInk }
+    MaterialTheme(colorScheme = if (darkInk) darkAlt!! else MaterialTheme.colorScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
     GlassBackground(wallpaper = wallpaper, photo = photo, wallpaperActive = wallpaperActive) {
         Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground, modifier = Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().onSizeChanged { screenHeight = with(density) { it.height.toDp() } }) {
                 // Screens draw behind the floating bar; the bar blurs whatever scrolls under it.
-                CompositionLocalProvider(LocalBarClearance provides barClearance) {
+                CompositionLocalProvider(
+                    LocalBarClearance provides barClearance,
+                    com.ziribrowser.ui.LocalWallpaperShowing provides (wallpaperActive && wallpaper.kind != com.ziribrowser.data.WallpaperKind.NONE && route != "browser"),
+                ) {
                     NavHost(
                         navController = nav, startDestination = "home",
                         modifier = Modifier.fillMaxSize().hazeSource(hazeState),
@@ -203,16 +215,21 @@ fun ZiriNavHost(container: AppContainer) {
                 if (onboardingState == false) com.ziribrowser.ui.onboarding.OnboardingScreen { picked ->
                     scope.launch { container.settings.finishOnboarding(picked) }
                 }
-
-                // With the old three-button bar, pages scrolling underneath showed through it behind the buttons: give that strip a solid colour.
+                // With the old three-button bar, pages scrolling underneath showed through it behind the buttons: give that strip a solid
+                // colour, or the matching slice of the wallpaper when one is showing.
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val threeButtons = remember { runCatching { android.provider.Settings.Secure.getInt(context.contentResolver, "navigation_mode", 2) == 0 }.getOrDefault(false) }
                 if (threeButtons && route?.startsWith("viewer") != true && route?.startsWith("play") != true) {
-                    Box(
-                        Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                            .windowInsetsBottomHeight(WindowInsets.navigationBars)
-                            .background(androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primary, 0.12f)),
-                    )
+                    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    if (route != "browser" && wallpaperActive && wallpaper.kind != com.ziribrowser.data.WallpaperKind.NONE && screenHeight > 0.dp) {
+                        com.ziribrowser.ui.WallpaperStrip(wallpaper, photo, screenHeight, navInset, Modifier.align(Alignment.BottomCenter))
+                    } else {
+                        Box(
+                            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                                .windowInsetsBottomHeight(WindowInsets.navigationBars)
+                                .background(androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primary, 0.12f)),
+                        )
+                    }
                 }
 
                 AnimatedVisibility(
@@ -243,6 +260,7 @@ fun ZiriNavHost(container: AppContainer) {
             }
         }
     }
+    } // MaterialTheme (dark ink)
 }
 
 private val smooth = FastOutSlowInEasing

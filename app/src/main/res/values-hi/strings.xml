@@ -684,4 +684,17 @@
     <string name="support_failed">खरीदारी पूरी नहीं हो सकी।</string>
     <string name="support_checked">Google Play के साथ आपकी खरीदारियाँ जाँच ली गईं।</string>
     <string name="support_restore">खरीदारियाँ पुनर्स्थापित करें</string>
+    <string name="voice_search">वॉइस सर्च</string>
+    <string name="scan_qr_code">QR कोड स्कैन करें</string>
+    <string name="qr_scan_unavailable">इस डिवाइस पर QR स्कैन उपलब्ध नहीं है</string>
+    <string name="home_page">होम पेज</string>
+    <string name="home_page_desc">हर नए टैब में खुलेगा। खाली एड्रेस बार से शुरू करने के लिए खाली छोड़ें।</string>
+    <string name="home_page_invalid">वेबसाइट का पता डालें, जैसे example.com</string>
+    <string name="new_tor_identity">नई Tor पहचान</string>
+    <string name="new_tor_identity_done">नई Tor पहचान तैयार है। Tor पेज फिर से लोड किए गए।</string>
+    <string name="new_tor_identity_failed">अभी पहचान नहीं बदली जा सकी। कुछ सेकंड रुककर फिर कोशिश करें।</string>
+    <string name="tor_bridges">Tor ब्रिज</string>
+    <string name="tor_bridges_desc">अगर आपका नेटवर्क Tor को ब्लॉक करता है, तो यहाँ ब्रिज पेस्ट करें, हर लाइन में एक (जैसे 203.0.113.5:443)। केवल सादे ब्रिज समर्थित हैं।</string>
+    <string name="tor_bridges_invalid">कुछ लाइनें मान्य ब्रिज नहीं हैं। IP:port रूप इस्तेमाल करें, चाहें तो उसके बाद फिंगरप्रिंट।</string>
+    <string name="popup_blocked">पॉप-अप ब्लॉक किया गया</string>
 </resources>

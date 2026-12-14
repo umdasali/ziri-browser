@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
@@ -79,6 +81,84 @@ fun WallpaperPicture(config: WallpaperConfig, photo: ImageBitmap?, modifier: Mod
     }
 }
 
+
+// ---- keeping text readable on any picture -------------------------------------------------------
+
+private fun lum(r: Float, g: Float, b: Float) = 0.2126f * r + 0.7152f * g + 0.0722f * b
+
+/** Average brightness (0 = black, 1 = white) of a built-in wallpaper, worked out from its colours on a coarse grid. */
+fun presetLuminance(p: WallpaperPreset): Float {
+    var total = 0f
+    val cols = 10; val rows = 18
+    for (iy in 0 until rows) for (ix in 0 until cols) {
+        val x = (ix + 0.5f) / cols; val y = (iy + 0.5f) / rows
+        var r = ((p.base shr 16) and 0xFF) / 255f; var g = ((p.base shr 8) and 0xFF) / 255f; var b = (p.base and 0xFF) / 255f
+        p.blobs.forEach { bl ->
+            // The blobs are circles measured in screen widths, on a screen about twice as tall as it is wide.
+            val d = Math.hypot((x - bl.x).toDouble(), ((y - bl.y) * 2.1f).toDouble()).toFloat()
+            val a = (0.85f * (1f - d / bl.radius)).coerceIn(0f, 1f)
+            r = r * (1 - a) + (((bl.color shr 16) and 0xFF) / 255f) * a
+            g = g * (1 - a) + (((bl.color shr 8) and 0xFF) / 255f) * a
+            b = b * (1 - a) + ((bl.color and 0xFF) / 255f) * a
+        }
+        total += lum(r, g, b)
+    }
+    return total / (cols * rows)
+}
+
+/**
+ * Brightness of the user's own photo that matters for reading text, from a 16x16 miniature. An average hides contrast: a photo that
+ * is half black and half white averages to mid grey yet is unreadable everywhere. So take the 20th percentile (the darker parts)
+ * under a light theme, where dark text must stay clear of them, and the 80th percentile (the brighter parts) under a dark theme.
+ */
+fun photoLuminance(photo: ImageBitmap, light: Boolean): Float {
+    val small = Bitmap.createScaledBitmap(photo.asAndroidBitmap(), 16, 16, true)
+    val values = FloatArray(256)
+    for (y in 0 until 16) for (x in 0 until 16) {
+        val c = small.getPixel(x, y)
+        values[y * 16 + x] = lum(((c shr 16) and 0xFF) / 255f, ((c shr 8) and 0xFF) / 255f, (c and 0xFF) / 255f)
+    }
+    values.sort()
+    return if (light) values[51] else values[204]
+}
+
+/**
+ * How far the picture is blended into the theme colour, as 0..1. It is the person's own setting, raised just enough that
+ * text stays readable: a dark picture under a light theme (or a bright one under a dark theme) would otherwise average out to
+ * a muddy middle grey that neither dark nor light text can be read on.
+ */
+fun readableFade(userFade: Float, pictureLum: Float, themeLum: Float, light: Boolean): Float {
+    val needed = if (light) {
+        val target = 0.70f
+        if (pictureLum >= target) 0f else (target - pictureLum) / (themeLum - pictureLum).coerceAtLeast(0.05f)
+    } else {
+        val target = 0.36f
+        if (pictureLum <= target) 0f else (pictureLum - target) / (pictureLum - themeLum).coerceAtLeast(0.05f)
+    }
+    return maxOf(userFade, needed).coerceIn(0f, 0.92f)
+}
+
+/** A photo is busy (clouds, leaves, faces) so text on it is hard to read even when its overall brightness is fine: soften it a little (the cards and bars carry most of the readability, so the picture can stay visible). */
+fun effectiveWallpaper(config: WallpaperConfig): WallpaperConfig =
+    if (config.kind == WallpaperKind.CUSTOM && android.os.Build.VERSION.SDK_INT >= 31) config.copy(blur = maxOf(config.blur, 4)) else config
+
+/** The blend to use for [config], with text contrast guaranteed (see [readableFade]). */
+@Composable
+fun rememberReadableFade(config: WallpaperConfig, photo: ImageBitmap?, fadeOverride: Float? = null, asDark: Boolean = false): Float {
+    val scheme = (if (asDark) com.ziribrowser.ui.theme.LocalDarkAlternative.current else null) ?: androidx.compose.material3.MaterialTheme.colorScheme
+    val themeLum = scheme.background.luminance()
+    val light = themeLum > 0.5f
+    val pic = androidx.compose.runtime.remember(config.kind, config.presetId, photo, light) {
+        when {
+            config.kind == WallpaperKind.PRESET -> presetLuminance(wallpaperPreset(config.presetId))
+            config.kind == WallpaperKind.CUSTOM && photo != null -> photoLuminance(photo, light)
+            else -> 0.5f
+        }
+    }
+    val floor = if (config.kind == WallpaperKind.CUSTOM) 0.2f else 0f // busy pictures always get a light veil
+    return maxOf(floor, readableFade(fadeOverride ?: (config.fade / 100f), pic, themeLum, light))
+}
+
 // ---- the user's own photo -----------------------------------------------------------------------
 
 private const val PHOTO_FILE = "wallpaper.jpg"
@@ -125,3 +205,14 @@ suspend fun importWallpaperPhoto(context: Context, uri: Uri): Boolean = withCont
 }
 
 fun deleteWallpaperPhoto(context: Context) { File(context.filesDir, PHOTO_FILE).delete() }
+
+/**
+ * True when the picture is dark enough that, under the light theme, hiding it behind a white veil would be the only way to keep text
+ * readable. Such a picture is shown with the dark colours instead, so it stays visible.
+ */
+@Composable
+fun rememberWallpaperNeedsDarkInk(config: WallpaperConfig, photo: ImageBitmap?): Boolean {
+    if (config.kind == WallpaperKind.NONE || (config.kind == WallpaperKind.CUSTOM && photo == null)) return false
+    if (androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() <= 0.5f) return false
+    return rememberReadableFade(config, photo, 0f) >= 0.5f
+}

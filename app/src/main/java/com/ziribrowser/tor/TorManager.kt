@@ -51,6 +51,24 @@ class TorManager(private val app: Application, private val scope: CoroutineScope
     private var bound = false
     private var job: Job? = null
 
+    /** Bridge lines to use, as pasted; checked and written to Tor's configuration each time Tor starts. */
+    @Volatile var bridges = ""
+        private set
+
+    /** Changing the bridges restarts Tor if it is running, so the new ones take effect (the first value set at launch does not). */
+    fun setBridges(lines: String) {
+        val changed = lines != bridges
+        bridges = lines
+        if (changed && wanted) retry()
+    }
+
+    /** Asks Tor for fresh circuits, so sites can no longer link new visits to earlier ones. False if Tor isn't ready or refused. */
+    suspend fun newIdentity(): Boolean = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        if (state.value !is TorState.Ready) return@withContext false
+        val control = runCatching { service?.torControlConnection }.getOrNull() ?: return@withContext false
+        runCatching { control.signal("NEWNYM") }.isSuccess
+    }
+
     /** True while a Tor tab exists (Tor running or starting). */
     @Volatile var wanted = false
         private set
@@ -90,7 +108,21 @@ class TorManager(private val app: Application, private val scope: CoroutineScope
         main.postDelayed({ if (wanted && gen == generation) launchService(gen) }, wait)
     }
 
+    /** Writes the bridge lines into Tor's own configuration file (replacing any block written earlier) before Tor starts. */
+    private fun writeBridgeConfig() {
+        runCatching {
+            val file = TorService.getTorrc(app)
+            val old = if (file.exists()) file.readText() else ""
+            val kept = old.replace(Regex("(?s)# ziri-bridges-begin.*?# ziri-bridges-end\n?"), "")
+            val lines = Bridges.parse(bridges).orEmpty()
+            val block = if (lines.isEmpty()) "" else "# ziri-bridges-begin\nUseBridges 1\n" + lines.joinToString("") { "Bridge $it\n" } + "# ziri-bridges-end\n"
+            file.parentFile?.mkdirs()
+            file.writeText(kept + block)
+        }
+    }
+
     private fun launchService(gen: Int) {
+        writeBridgeConfig()
         runCatching {
             val i = Intent(app, TorService::class.java)
             app.startService(i)
@@ -100,6 +132,7 @@ class TorManager(private val app: Application, private val scope: CoroutineScope
         job = scope.launch(Dispatchers.IO) {
             var started = System.currentTimeMillis()
             var livePort = 0 // the port the web engine currently uses, 0 while it is on the dead one
+            var noControlSince = 0L
             while (wanted && gen == generation) {
                 val svc = service
                 if (svc == null) {
@@ -109,6 +142,12 @@ class TorManager(private val app: Application, private val scope: CoroutineScope
                         _state.value = TorState.Starting
                     }
                 } else {
+                    // A daemon that was cut off while still connecting can't be stopped from inside the app, and the new one then never gets a control
+                    // connection. Only a fresh process clears it, so after a long wait with none, reopen the app (Tor tabs are not kept anyway).
+                    if (runCatching { svc.torControlConnection }.getOrNull() == null) {
+                        if (noControlSince == 0L) noControlSince = System.currentTimeMillis()
+                        else if (System.currentTimeMillis() - noControlSince > 30_000) { restartApp(); return@launch }
+                    } else noControlSince = 0L
                     val phase = runCatching { svc.getInfo("status/bootstrap-phase") }.getOrNull().orEmpty()
                     val pct = Regex("PROGRESS=(\\d+)").find(phase)?.groupValues?.get(1)?.toIntOrNull()
                     if (pct != null) {
@@ -133,6 +172,14 @@ class TorManager(private val app: Application, private val scope: CoroutineScope
                 delay(if (livePort != 0) 4000 else 800) // once Ready, keep watching: the service can die or move to another port
             }
         }
+    }
+
+    private fun restartApp() {
+        runCatching {
+            val i = app.packageManager.getLaunchIntentForPackage(app.packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            if (i != null) app.startActivity(i)
+        }
+        android.os.Process.killProcess(android.os.Process.myPid())
     }
 
     private fun stop() {

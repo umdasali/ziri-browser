@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
@@ -76,14 +79,35 @@ fun GlassBackground(
                 blob(scheme.primary.copy(alpha = 0.16f * strength), 0.0f, 1.0f, 0.85f)
             },
         )
-        if (show > 0f) {
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = show }) {
-                WallpaperPicture(wallpaper, photo)
-                // Blend toward the theme background so text keeps its contrast on any picture.
-                Box(Modifier.fillMaxSize().background(scheme.background.copy(alpha = wallpaper.fade / 100f)))
-            }
-        }
+        WallpaperLayers(wallpaper, photo, show)
         content()
+    }
+}
+
+
+/** The wallpaper picture with the readability blend over it, fading in with [show] (0..1). */
+@Composable
+private fun WallpaperLayers(wallpaper: com.ziribrowser.data.WallpaperConfig, photo: androidx.compose.ui.graphics.ImageBitmap?, show: Float) {
+    if (show <= 0f) return
+    val scheme = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = show }) {
+        WallpaperPicture(effectiveWallpaper(wallpaper), photo)
+        // Blend toward the theme background so text keeps its contrast on any picture.
+        Box(Modifier.fillMaxSize().background(scheme.background.copy(alpha = rememberReadableFade(wallpaper, photo))))
+    }
+}
+
+/**
+ * The bottom [height] of the wallpaper, drawn exactly where the full-screen one is (the screen is [fullHeight] tall), so a strip
+ * above the page content (behind the three navigation buttons) matches the picture instead of showing a different colour.
+ */
+@Composable
+fun WallpaperStrip(wallpaper: com.ziribrowser.data.WallpaperConfig, photo: androidx.compose.ui.graphics.ImageBitmap?, fullHeight: Dp, height: Dp, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(height).clip(androidx.compose.ui.graphics.RectangleShape).background(MaterialTheme.colorScheme.background)) {
+        // Unbounded height + bottom alignment: the full-size picture overflows upwards and only its bottom slice is visible.
+        Box(Modifier.fillMaxWidth().wrapContentHeight(androidx.compose.ui.Alignment.Bottom, unbounded = true).height(fullHeight)) {
+            WallpaperLayers(wallpaper, photo, 1f)
+        }
     }
 }
 
@@ -134,6 +158,7 @@ fun GlassSurface(
                 if (haze != null) Modifier.hazeBlur(HazeInput.Sources(haze), blurStyle) else Modifier,
             )
             .then(if (!light && haze != null) Modifier.background(scheme.surfaceContainerHigh.copy(alpha = 0.86f)) else Modifier)
+            .then(if (LocalWallpaperShowing.current && haze == null) Modifier.background(scheme.surface.copy(alpha = if (light) 0.55f else 0.62f)) else Modifier)
             .background(fill)
             .then(if (tint.isSpecified) Modifier.background(tint) else Modifier)
             .border(if (highlight) 2.dp else 1.dp, rim, shape)
@@ -145,6 +170,9 @@ fun GlassSurface(
         CompositionLocalProvider(LocalContentColor provides scheme.onSurface) { content() }
     }
 }
+
+/** True while a wallpaper picture is showing behind the screen: panels then get a firmer backing so text on them stays readable. */
+val LocalWallpaperShowing = compositionLocalOf { false }
 
 /** Space a screen must leave at its bottom so content isn't hidden by the floating navigation bar. */
 val LocalBarClearance = compositionLocalOf<Dp> { 0.dp }

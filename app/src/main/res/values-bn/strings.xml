@@ -684,4 +684,17 @@
     <string name="support_failed">কেনাকাটা সম্পন্ন হয়নি।</string>
     <string name="support_checked">Google Play-র সাথে আপনার কেনাকাটা যাচাই করা হয়েছে।</string>
     <string name="support_restore">কেনাকাটা পুনরুদ্ধার করুন</string>
+    <string name="voice_search">ভয়েস সার্চ</string>
+    <string name="scan_qr_code">QR কোড স্ক্যান করুন</string>
+    <string name="qr_scan_unavailable">এই ডিভাইসে QR স্ক্যান করা যাচ্ছে না</string>
+    <string name="home_page">হোম পেজ</string>
+    <string name="home_page_desc">প্রতিটি নতুন ট্যাবে খুলবে। ফাঁকা অ্যাড্রেস বার দিয়ে শুরু করতে খালি রাখুন।</string>
+    <string name="home_page_invalid">একটি ওয়েবসাইটের ঠিকানা দিন, যেমন example.com</string>
+    <string name="new_tor_identity">নতুন Tor পরিচয়</string>
+    <string name="new_tor_identity_done">নতুন Tor পরিচয় প্রস্তুত। Tor পেজগুলি রিলোড হয়েছে।</string>
+    <string name="new_tor_identity_failed">এখনই পরিচয় বদলানো যায়নি। কয়েক সেকেন্ড অপেক্ষা করে আবার চেষ্টা করুন।</string>
+    <string name="tor_bridges">Tor ব্রিজ</string>
+    <string name="tor_bridges_desc">আপনার নেটওয়ার্ক Tor ব্লক করলে এখানে ব্রিজ পেস্ট করুন, প্রতি লাইনে একটি (যেমন 203.0.113.5:443)। শুধু সাধারণ ব্রিজ সমর্থিত।</string>
+    <string name="tor_bridges_invalid">কিছু লাইন বৈধ ব্রিজ নয়। IP:port ফর্ম ব্যবহার করুন, চাইলে পরে ফিঙ্গারপ্রিন্ট দিন।</string>
+    <string name="popup_blocked">পপ-আপ ব্লক করা হয়েছে</string>
 </resources>

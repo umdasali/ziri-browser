@@ -684,4 +684,17 @@
     <string name="support_failed">Der Kauf ist nicht zustande gekommen.</string>
     <string name="support_checked">Deine Käufe wurden bei Google Play geprüft.</string>
     <string name="support_restore">Käufe wiederherstellen</string>
+    <string name="voice_search">Sprachsuche</string>
+    <string name="scan_qr_code">QR-Code scannen</string>
+    <string name="qr_scan_unavailable">QR-Scan ist auf diesem Gerät nicht verfügbar</string>
+    <string name="home_page">Startseite</string>
+    <string name="home_page_desc">Wird in jedem neuen Tab geöffnet. Leer lassen, um mit einer leeren Adressleiste zu starten.</string>
+    <string name="home_page_invalid">Gib eine Website-Adresse ein, z. B. example.com</string>
+    <string name="new_tor_identity">Neue Tor-Identität</string>
+    <string name="new_tor_identity_done">Neue Tor-Identität bereit. Tor-Seiten wurden neu geladen.</string>
+    <string name="new_tor_identity_failed">Identität konnte noch nicht gewechselt werden. Warte ein paar Sekunden und versuche es erneut.</string>
+    <string name="tor_bridges">Tor-Bridges</string>
+    <string name="tor_bridges_desc">Wenn dein Netzwerk Tor blockiert, füge hier Bridges ein, eine pro Zeile (z. B. 203.0.113.5:443). Nur einfache Bridges werden unterstützt.</string>
+    <string name="tor_bridges_invalid">Einige Zeilen sind keine gültigen Bridges. Verwende die Form IP:Port, optional mit Fingerabdruck.</string>
+    <string name="popup_blocked">Pop-up blockiert</string>
 </resources>

@@ -40,6 +40,10 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.QrCodeScanner
+import com.ziribrowser.ui.rememberQrScan
+import com.ziribrowser.ui.rememberVoiceSearch
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Close
@@ -130,15 +134,17 @@ fun BrowserScreen(container: AppContainer, onClose: () -> Unit, onNavigate: (Str
     val context = LocalContext.current
     val linkCopiedText = stringResource(R.string.link_copied)
     val bookmarkAddedText = stringResource(R.string.bookmark_added)
+    val newIdentityDoneText = stringResource(R.string.new_tor_identity_done)
+    val newIdentityFailedText = stringResource(R.string.new_tor_identity_failed)
     val tab = tabs.firstOrNull { it.id == activeId }
 
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     if (tab == null) {
-        // No tab open (e.g. the last one was closed): start a blank one so the user can type an address.
+        // No tab open (e.g. the last one was closed): show the start page, as Chrome does (a tab is created once something is opened).
         // Keyed on the lifecycle state so that if this first runs while not yet resumed, it tries again once it is (instead of staying blank).
         val lifecycleState by lifecycleOwner.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
         androidx.compose.runtime.LaunchedEffect(lifecycleState) {
-            if (lifecycleState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) tabsMgr.openTab(null)
+            if (lifecycleState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) onClose()
         }
         return
     }
@@ -227,6 +233,12 @@ fun BrowserScreen(container: AppContainer, onClose: () -> Unit, onNavigate: (Str
             val window = (context as? Activity)?.window
             window?.let { WindowCompat.getInsetsController(it, pageView).show(WindowInsetsCompat.Type.systemBars()) }
         }
+    }
+    // Spoken words go to the phone's speech service outside Tor, so Tor tabs don't offer voice search.
+    val voice = rememberVoiceSearch { spoken -> go(UrlUtils.resolve(spoken, engine)) }.takeIf { !tab.isTor }
+    val scanQr = rememberQrScan { raw ->
+        val t = raw.trim()
+        if (UrlUtils.isHttp(t)) go(t) else tfv = androidx.compose.ui.text.input.TextFieldValue(t, androidx.compose.ui.text.TextRange(t.length))
     }
     androidx.compose.runtime.LaunchedEffect(editing) { if (editing) runCatching { addressFocus.requestFocus() } }
     androidx.compose.runtime.LaunchedEffect(tab.url) { if (tab.url.isNotEmpty() && !focused) editing = false }
@@ -356,6 +368,10 @@ fun BrowserScreen(container: AppContainer, onClose: () -> Unit, onNavigate: (Str
                                     }
                                 },
                             )
+                            if (text.isEmpty()) {
+                                voice?.let { v -> IconButton(v, Modifier.size(40.dp)) { Icon(Icons.Rounded.Mic, stringResource(R.string.voice_search), tint = MaterialTheme.colorScheme.primary) } }
+                                IconButton(scanQr, Modifier.size(40.dp)) { Icon(Icons.Rounded.QrCodeScanner, stringResource(R.string.scan_qr_code), tint = MaterialTheme.colorScheme.primary) }
+                            }
                         } else {
                             Text(
                                 UrlUtils.host(tab.url).removePrefix("www.").ifEmpty { tab.url },
@@ -419,7 +435,7 @@ DownloadStrip(container) { onNavigate("downloads") }
                     @Composable
                     fun item(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, action: () -> Unit) =
                         DropdownMenuItem({ Text(label) }, { menuOpen = false; action() }, leadingIcon = { Icon(icon, null) })
-                    item(stringResource(R.string.new_tab), Icons.Rounded.Home) { tabsMgr.openTab(null) }
+                    item(stringResource(R.string.new_tab), Icons.Rounded.Home) { if (tabsMgr.hasHomePage) tabsMgr.openNewTab() else onClose() } // like Chrome: a new tab is the start page
                     item(stringResource(R.string.new_private_tab), Icons.Rounded.VisibilityOff) { tabsMgr.openTab(null, isPrivate = true) }
                     item(if (bookmarked) stringResource(R.string.remove_bookmark) else stringResource(R.string.add_bookmark),
                         if (bookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder) {
@@ -438,6 +454,9 @@ DownloadStrip(container) { onNavigate("downloads") }
                     if (UrlUtils.isHttp(tab.url)) {
                         val n = blockedCounts[tab.id] ?: 0
                         item(if (n > 0) stringResource(R.string.ad_amp_tracker_blocking_blocked, n) else stringResource(R.string.ad_amp_tracker_blocking), Icons.Rounded.Shield) { blockDialog = true }
+                    }
+                    if (tab.isTor) item(stringResource(R.string.new_tor_identity), Icons.Rounded.Shield) {
+                        tabsMgr.newTorIdentity { ok -> Toast.makeText(context, if (ok) newIdentityDoneText else newIdentityFailedText, Toast.LENGTH_LONG).show() }
                     }
                     item(stringResource(R.string.find_in_page), Icons.Rounded.Search) { findOpen = true }
                     if (UrlUtils.isHttp(tab.url)) item(stringResource(R.string.reader_view), Icons.Rounded.MenuBook) {

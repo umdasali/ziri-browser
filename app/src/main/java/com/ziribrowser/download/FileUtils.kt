@@ -30,6 +30,17 @@ object FileUtils {
     /** File types that must never be opened without an explicit warning. */
     private val dangerous = setOf("apk", "exe", "bat", "cmd", "sh", "msi", "jar", "js", "vbs", "scr", "com", "dex", "xapk", "apks", "apkm", "ps1", "lnk", "pkg", "dmg", "app", "hta", "reg", "so")
 
+    /** The name offered for a file the page built itself (no address to take a name from). */
+    fun localName(contentDisposition: String?, mime: String?, title: String?): String {
+        val m = mime?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+        var name = sanitizeFilename(android.webkit.URLUtil.guessFileName("https://localhost/download", contentDisposition, m.ifEmpty { null }))
+        if (!title.isNullOrBlank()) {
+            val ext = extOf(name).ifEmpty { android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(m).orEmpty() }
+            name = takeBytes(sanitizeFilename(title, "download", urlEncoded = false), 120) + if (ext.isNotEmpty()) ".$ext" else ""
+        }
+        return name
+    }
+
     /** True when a type says nothing useful about the file. */
     fun isVagueMime(m: String?): Boolean {
         val t = m?.substringBefore(';')?.trim()?.lowercase().orEmpty()

@@ -118,6 +118,8 @@ private const val DESKTOP_UA =
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
 
 @OptIn(FlowPreview::class)
+private const val MAX_PAGE_FILE = 300L * 1024 * 1024
+
 class TabsManager(
     private val appContext: Context,
     private val tabDao: TabDao,
@@ -467,6 +469,18 @@ class TabsManager(
 
     // ---- tab list operations -------------------------------------------------------------
 
+    /** The page every new normal tab starts on (Settings → Search & browsing → Home page); empty for a blank tab. */
+    @Volatile var homePage: String = ""
+
+    /**
+     * A tab the person asked for ("New tab"): it starts on their home page when they set one. Private and Tor tabs always start blank,
+     * so the first thing in them is the address bar. Tabs a page opens itself (links, pop-ups) use [openTab] and are never redirected.
+     */
+    val hasHomePage: Boolean get() = UrlUtils.isHttp(homePage)
+
+    fun openNewTab(isPrivate: Boolean = false, isTor: Boolean = false): String =
+        openTab(homePage.takeIf { !isPrivate && !isTor && UrlUtils.isHttp(it) }, isPrivate = isPrivate, isTor = isTor)
+
     fun openTab(url: String?, isPrivate: Boolean = false, activate: Boolean = true, isTor: Boolean = false, openerId: String? = null): String {
         val id = UUID.randomUUID().toString()
         _tabs.update { it + TabState(id, url.orEmpty(), isPrivate = isPrivate || isTor, isTor = isTor, openerId = openerId) }
@@ -520,6 +534,7 @@ class TabsManager(
 
     private fun destroy(id: String, wipe: Boolean = false) {
         sslRefused.remove(id)
+        lastPopup.remove(id)
         passwords.forget(id)
         runCatching { shieldScripts.remove(id)?.remove() }
         webViews.remove(id)?.apply {
@@ -704,6 +719,20 @@ class TabsManager(
         }
     }
 
+    /** "New Tor identity": fresh Tor circuits, Tor tabs' cookies and storage wiped, and every Tor tab reloaded. [done] gets true on success. */
+    fun newTorIdentity(done: (Boolean) -> Unit) {
+        scope.launch {
+            val ok = tor.newIdentity()
+            withContext(Dispatchers.Main) {
+                if (ok) {
+                    PrivateProfile.clearTorData()
+                    _tabs.value.filter { it.isTor }.forEach { t -> webViews[t.id]?.let { wv -> wv.clearCache(true); wv.clearFormData(); wv.reload() } }
+                }
+                done(ok)
+            }
+        }
+    }
+
     fun reload(id: String) { if (webViews[id] == null) rebuildWebView(id) else webViews[id]?.reload() }
 
     /** The tab's WebView is gone (renderer crash): have the screen create a new one, which loads the tab's address again. */
@@ -780,7 +809,7 @@ class TabsManager(
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             setGeolocationEnabled(true) // still gated by the permission prompt
             setSupportMultipleWindows(true)
-            javaScriptCanOpenWindowsAutomatically = false
+            javaScriptCanOpenWindowsAutomatically = true // pop-ups arrive in onCreateWindow, where only ones a tap asked for are allowed
             builtInZoomControls = true
             displayZoomControls = false
             safeBrowsingEnabled = true
@@ -808,6 +837,11 @@ class TabsManager(
         wv.webChromeClient = chromeClient(state.id)
         wv.setDownloadListener { url, ua, disposition, mime, length ->
             val t = tab(state.id)
+            // A page-made file has no address to fetch: read it out of the page itself.
+            if (url.startsWith("blob:") || url.startsWith("data:")) {
+                saveInPageFile(state.id, wv, url, disposition, mime)
+                return@setDownloadListener
+            }
             if (t?.isTor == true) setTorKeepAlive(true) // before the tab may close below, so Tor isn't shut down under the download prompt
             onDownload(
                 DownloadRequest(
@@ -822,6 +856,7 @@ class TabsManager(
             val neverShowedPage = wv.url.let { it == null || it == "about:blank" || it.isEmpty() }
             if (t != null && !wv.canGoBack() && t.title.isBlank() && neverShowedPage) scope.launch(Dispatchers.Main) { closeTab(state.id) }
         }
+        wv.addJavascriptInterface(BlobBridge(state.id), "ZiriBlob")
         wv.setOnLongClickListener {
             val r = wv.hitTestResult
             val extra = r.extra
@@ -840,6 +875,118 @@ class TabsManager(
             if (!gateInsecure(state.id, target)) load(wv, target)
         }
         return wv
+    }
+
+
+    // ---- files the page builds itself (blob: and data: links: Pinterest, wallpapers.com and many "Download" buttons) --------------------------
+
+    private val blobTransfers = java.util.concurrent.ConcurrentHashMap<String, BlobTransfer>()
+
+    private class BlobTransfer(val tabId: String, val file: java.io.File, val disposition: String?, val mime: String?) {
+        val out = java.io.FileOutputStream(file)
+        var size = 0L
+    }
+
+    private fun localDir() = java.io.File(appContext.cacheDir, "page-files").apply {
+        mkdirs()
+        // Leftovers of a transfer that never finished.
+        listFiles()?.forEach { if (System.currentTimeMillis() - it.lastModified() > 3600_000L) it.delete() }
+    }
+
+    /** Hands a finished page file to the normal download prompt. */
+    private fun offerLocal(tabId: String, file: java.io.File, disposition: String?, mime: String?) {
+        val t = tab(tabId)
+        val page = t?.url.orEmpty()
+        // The file's own first bytes say what it is; the type the page or WebView reports (often "text/plain" for a blob) is only a fallback.
+        val head = ByteArray(64)
+        val n = runCatching { file.inputStream().use { it.read(head) } }.getOrDefault(0).coerceAtLeast(0)
+        val reported = mime?.substringBefore(';')?.trim()?.lowercase()?.takeUnless { com.ziribrowser.download.FileUtils.isVagueMime(it) }
+        val clean = com.ziribrowser.download.FileUtils.sniffMime(head.copyOf(n)) ?: reported
+        val hasName = disposition?.contains("filename", ignoreCase = true) == true
+        // No name from the page: use the site and the time, so files are told apart ("wallpapers.com-20261214-1210.jpg").
+        val title = if (hasName) null else UrlUtils.host(page).removePrefix("www.").ifEmpty { "download" } + "-" + java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date())
+        onDownload(
+            DownloadRequest(
+                url = page, mimeType = clean, contentDisposition = disposition, contentLength = file.length(), title = title,
+                referer = page, isPrivate = t?.isPrivate == true, viaTor = false, localFile = file,
+            ),
+        )
+    }
+
+    private fun saveInPageFile(tabId: String, wv: WebView, url: String, disposition: String?, mime: String?) {
+        if (url.startsWith("data:")) {
+            scope.launch(Dispatchers.IO) {
+                val f = runCatching {
+                    val comma = url.indexOf(',')
+                    require(comma > 0)
+                    val meta = url.substring(5, comma)
+                    val payload = url.substring(comma + 1)
+                    val bytes = if (meta.endsWith(";base64", ignoreCase = true)) android.util.Base64.decode(payload, android.util.Base64.DEFAULT)
+                    else java.net.URLDecoder.decode(payload.replace("+", "%2B"), "UTF-8").toByteArray()
+                    java.io.File(localDir(), "d-" + System.nanoTime()).also { it.writeBytes(bytes) } to meta.substringBefore(';')
+                }.getOrNull()
+                if (f == null) { toastFailed(); return@launch }
+                offerLocal(tabId, f.first, disposition, mime?.takeIf { it.isNotBlank() } ?: f.second)
+            }
+            return
+        }
+        val token = java.util.UUID.randomUUID().toString()
+        val file = java.io.File(localDir(), "b-$token")
+        blobTransfers[token] = BlobTransfer(tabId, file, disposition, mime)
+        // Read the blob inside the page (only the page can) and pass it over in pieces, so a big file never sits in memory whole.
+        val js = "(async function(u,t){try{var r=await fetch(u);var b=await r.blob();var n=b.size,C=786432,o=0;" +
+            "if(n===0){ZiriBlob.chunk(t,'',true,b.type);return}" +
+            "while(o<n){var d=await new Promise(function(a,e){var f=new FileReader();f.onload=function(){a(f.result)};f.onerror=e;f.readAsDataURL(b.slice(o,o+C))});" +
+            "o+=C;ZiriBlob.chunk(t,d.substring(d.indexOf(',')+1),o>=n,b.type)}}catch(e){ZiriBlob.fail(t)}})(" +
+            org.json.JSONObject.quote(url) + "," + org.json.JSONObject.quote(token) + ")"
+        wv.evaluateJavascript(js, null)
+        // A page that never answers must not leave the file behind.
+        scope.launch { delay(120_000); blobTransfers.remove(token)?.let { runCatching { it.out.close() }; it.file.delete() } }
+    }
+
+    private fun toastFailed() {
+        scope.launch(Dispatchers.Main) { android.widget.Toast.makeText(appContext, ziriString(R.string.failed), android.widget.Toast.LENGTH_SHORT).show() }
+    }
+
+    /** Receives a blob from the page. A page can only add to a transfer Ziri started: it needs the one-time token. */
+    private inner class BlobBridge(private val tabId: String) {
+        @android.webkit.JavascriptInterface
+        fun chunk(token: String, base64: String, last: Boolean, type: String?) {
+            val tr = blobTransfers[token]?.takeIf { it.tabId == tabId } ?: return
+            try {
+                val bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
+                tr.size += bytes.size
+                if (tr.size > MAX_PAGE_FILE) throw java.io.IOException("too large")
+                tr.out.write(bytes)
+                if (last) {
+                    tr.out.close()
+                    blobTransfers.remove(token)
+                    offerLocal(tr.tabId, tr.file, tr.disposition, type?.takeIf { it.isNotBlank() } ?: tr.mime)
+                }
+            } catch (e: Exception) {
+                blobTransfers.remove(token)
+                runCatching { tr.out.close() }
+                tr.file.delete()
+                toastFailed()
+            }
+        }
+
+        @android.webkit.JavascriptInterface
+        fun fail(token: String) {
+            val tr = blobTransfers.remove(token)?.takeIf { it.tabId == tabId } ?: return
+            runCatching { tr.out.close() }
+            tr.file.delete()
+            toastFailed()
+        }
+    }
+
+    private val lastPopup = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** Tells the person a pop-up was stopped; the note goes away by itself after a few seconds. */
+    private fun popupBlocked(id: String) {
+        val msg = ziriString(R.string.popup_blocked)
+        update(id) { if (it.notice == null) it.copy(notice = msg) else it }
+        scope.launch { delay(4000); update(id) { if (it.notice == msg) it.copy(notice = null) else it } }
     }
 
     private fun client(id: String) = object : WebViewClient() {
@@ -955,7 +1102,10 @@ class TabsManager(
         }
 
         override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
-            if (!isUserGesture) return false // no pop-ups the user did not ask for
+            // Only a window a tap asked for, and never more than one in quick succession (ad pages open a pile of them from a single tap).
+            val now = android.os.SystemClock.uptimeMillis()
+            if (!isUserGesture || now - (lastPopup[id] ?: -10_000L) < 1500) { popupBlocked(id); return false }
+            lastPopup[id] = now
             val parent = tab(id)
             val newId = openTab(null, isPrivate = parent?.isPrivate == true, isTor = parent?.isTor == true, openerId = id)
             val newView = WebView(MutableContextWrapper(webContext(appContext)))
@@ -963,6 +1113,12 @@ class TabsManager(
             (resultMsg.obj as WebView.WebViewTransport).webView = newView
             resultMsg.sendToTarget()
             return true
+        }
+
+        /** A window a script opened closes itself (login pop-ups do this when they are done): close its tab and go back to the page that opened it. */
+        override fun onCloseWindow(window: WebView) {
+            if (tab(id)?.openerId == null) return
+            android.os.Handler(android.os.Looper.getMainLooper()).post { closeTab(id) }
         }
 
         override fun onShowCustomView(view: View, callback: CustomViewCallback) {

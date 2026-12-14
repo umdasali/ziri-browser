@@ -86,7 +86,7 @@ enum class WallpaperKind { NONE, PRESET, CUSTOM }
 data class WallpaperConfig(
     val kind: WallpaperKind = WallpaperKind.NONE,
     val presetId: String = "aurora",
-    val fade: Int = 55,
+    val fade: Int = 30,
     val blur: Int = 0,
     val everywhere: Boolean = false,
     val stamp: Long = 0L,
@@ -150,7 +150,7 @@ class SettingsRepository(private val context: Context) {
         WallpaperConfig(
             kind = p[wpKindKey].toEnum(WallpaperKind.NONE),
             presetId = p[wpPresetKey] ?: "aurora",
-            fade = p[wpFadeKey] ?: 55,
+            fade = p[wpFadeKey] ?: 30,
             blur = p[wpBlurKey] ?: 0,
             everywhere = p[wpEverywhereKey] ?: false,
             stamp = p[wpStampKey] ?: 0L,
@@ -231,6 +231,16 @@ class SettingsRepository(private val context: Context) {
     /** Id of the normal tab that was in front when Ziri last saved its tabs, so a restart opens the same one. */
     suspend fun lastActiveTab(): String? = context.dataStore.data.first()[lastActiveKey]
     suspend fun setLastActiveTab(id: String?) { context.dataStore.edit { if (id == null) it.remove(lastActiveKey) else it[lastActiveKey] = id } }
+
+    /** The page every new normal tab opens; empty means a blank tab with the address bar ready. */
+    private val homePageKey = stringPreferencesKey("home_page")
+    val homePage: Flow<String> = context.dataStore.data.map { it[homePageKey].orEmpty() }
+    suspend fun setHomePage(url: String) { context.dataStore.edit { if (url.isBlank()) it.remove(homePageKey) else it[homePageKey] = url } }
+
+    /** Tor bridge lines the person pasted, one per line (already checked by [com.ziribrowser.tor.Bridges]). */
+    private val torBridgesKey = stringPreferencesKey("tor_bridges")
+    val torBridges: Flow<String> = context.dataStore.data.map { it[torBridgesKey].orEmpty() }
+    suspend fun setTorBridges(lines: String) { context.dataStore.edit { if (lines.isBlank()) it.remove(torBridgesKey) else it[torBridgesKey] = lines } }
 
     val pullToRefresh: Flow<Boolean> = context.dataStore.data.map { it[pullRefreshKey] ?: true }
     suspend fun setPullToRefresh(on: Boolean) { context.dataStore.edit { it[pullRefreshKey] = on } }

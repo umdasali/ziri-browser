@@ -681,4 +681,17 @@
     <string name="support_failed">購入を完了できませんでした。</string>
     <string name="support_checked">Google Play で購入状況を確認しました。</string>
     <string name="support_restore">購入を復元</string>
+    <string name="voice_search">音声検索</string>
+    <string name="scan_qr_code">QRコードをスキャン</string>
+    <string name="qr_scan_unavailable">このデバイスではQRスキャンを利用できません</string>
+    <string name="home_page">ホームページ</string>
+    <string name="home_page_desc">新しいタブを開くたびに表示されます。空にすると空白のアドレスバーで始まります。</string>
+    <string name="home_page_invalid">example.com のようにウェブサイトのアドレスを入力してください</string>
+    <string name="new_tor_identity">新しいTorアイデンティティ</string>
+    <string name="new_tor_identity_done">新しいTorアイデンティティの準備ができました。Torのページを再読み込みしました。</string>
+    <string name="new_tor_identity_failed">まだアイデンティティを変更できません。数秒待ってからもう一度お試しください。</string>
+    <string name="tor_bridges">Torブリッジ</string>
+    <string name="tor_bridges_desc">ネットワークでTorがブロックされている場合は、ブリッジを1行に1つずつ貼り付けてください（例: 203.0.113.5:443）。通常のブリッジのみ対応しています。</string>
+    <string name="tor_bridges_invalid">無効なブリッジの行があります。IP:ポート形式で、必要ならフィンガープリントを続けてください。</string>
+    <string name="popup_blocked">ポップアップをブロックしました</string>
 </resources>

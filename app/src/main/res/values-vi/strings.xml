@@ -681,4 +681,17 @@
     <string name="support_failed">Giao dịch không thành công.</string>
     <string name="support_checked">Đã kiểm tra các giao dịch mua của bạn với Google Play.</string>
     <string name="support_restore">Khôi phục giao dịch mua</string>
+    <string name="voice_search">Tìm kiếm bằng giọng nói</string>
+    <string name="scan_qr_code">Quét mã QR</string>
+    <string name="qr_scan_unavailable">Thiết bị này không hỗ trợ quét QR</string>
+    <string name="home_page">Trang chủ</string>
+    <string name="home_page_desc">Mở trong mọi thẻ mới. Để trống để bắt đầu với thanh địa chỉ trống.</string>
+    <string name="home_page_invalid">Nhập địa chỉ trang web, ví dụ example.com</string>
+    <string name="new_tor_identity">Danh tính Tor mới</string>
+    <string name="new_tor_identity_done">Danh tính Tor mới đã sẵn sàng. Các trang Tor đã được tải lại.</string>
+    <string name="new_tor_identity_failed">Chưa thể đổi danh tính. Hãy đợi vài giây rồi thử lại.</string>
+    <string name="tor_bridges">Cầu nối Tor</string>
+    <string name="tor_bridges_desc">Nếu mạng của bạn chặn Tor, hãy dán các cầu nối vào đây, mỗi dòng một cầu nối (ví dụ 203.0.113.5:443). Chỉ hỗ trợ cầu nối thường.</string>
+    <string name="tor_bridges_invalid">Một số dòng không phải cầu nối hợp lệ. Dùng dạng IP:cổng, có thể kèm dấu vân tay.</string>
+    <string name="popup_blocked">Đã chặn cửa sổ bật lên</string>
 </resources>

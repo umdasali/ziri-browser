@@ -125,7 +125,8 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
 
             // Status/navigation bar icons must follow the app's mode, not the phone's.
             val forcedDark by remember { container.forceDarkBars }.collectAsState()
-            val dark = isDark(mode) || forcedDark
+            val darkInk by remember { container.darkInk }.collectAsState()
+            val dark = isDark(mode) || forcedDark || darkInk
             // Private tab on screen: hide it from the recent-apps thumbnail and block screenshots.
             // Private and Tor page titles also appear on Home ("Continue browsing") and the tab grid, so while any such tab is open, so is the shield.
             val openTabs by remember { container.tabs.tabs }.collectAsState()
@@ -139,6 +140,8 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             DisposableEffect(dark) {
                 val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                // The system adds its own light scrim behind three-button navigation; the app draws that strip itself.
+                window.isNavigationBarContrastEnforced = false
                 onDispose {}
             }
             // The window behind Compose follows live theme changes too, so it never shows a stale colour while resizing/rotating.

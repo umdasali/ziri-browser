@@ -77,6 +77,8 @@ class AppContainer(app: Application) {
     val forceDarkBars = MutableStateFlow(false)
     /** True while a screen showing secrets (the saved passwords) is up: no screenshots, blank recents thumbnail. */
     val secureScreen = MutableStateFlow(false)
+    /** True while the home/other screens use the dark colours over a dark wallpaper although the app theme is light (drives the system bar icons). */
+    val darkInk = MutableStateFlow(false)
 
     /** True while the activity is shown as a floating Picture-in-Picture window. */
     val pipMode = MutableStateFlow(false)
@@ -116,6 +118,8 @@ class AppContainer(app: Application) {
                 com.ziribrowser.privacy.PrivacyConfig(x[0], x[1], x[2], x[3], sb, b.sites.filterValues { !it.shield }.keys)
             }.collect { cfg -> withContext(Dispatchers.Main) { tabs.setPrivacy(cfg) } }
         }
+        scope.launch { settings.homePage.collect { tabs.homePage = it } }
+        scope.launch { settings.torBridges.collect { withContext(Dispatchers.Main) { tor.setBridges(it) } } }
         scope.launch { settings.dlConcurrent.collect { downloads.setMaxConcurrent(it) } }
         scope.launch { settings.dlSpeedKb.collect { downloads.speedLimitBps = it * 1024L } }
         scope.launch { settings.dlWifiOnly.collect { downloads.wifiOnly = it } }

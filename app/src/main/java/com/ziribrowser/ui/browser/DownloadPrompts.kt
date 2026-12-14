@@ -54,7 +54,8 @@ fun DownloadPrompts(container: AppContainer, onOpenViewer: (Long) -> Unit = {}) 
     }
 
     pending?.let { req ->
-        val originalName = FileUtils.sanitizeFilename(URLUtil.guessFileName(req.url, req.contentDisposition, req.mimeType))
+        val originalName = if (req.localFile != null) FileUtils.localName(req.contentDisposition, req.mimeType, req.title)
+            else FileUtils.sanitizeFilename(URLUtil.guessFileName(req.url, req.contentDisposition, req.mimeType))
         var edited by remember(req) { mutableStateOf(originalName) }
         val name = edited.ifBlank { originalName }
         // A changed name is passed on as the file's title; the engine keeps the right extension.

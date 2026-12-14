@@ -697,4 +697,17 @@
     <string name="support_failed">لم تكتمل عملية الشراء.</string>
     <string name="support_checked">تم التحقق من مشترياتك عبر Google Play.</string>
     <string name="support_restore">استعادة المشتريات</string>
+    <string name="voice_search">البحث الصوتي</string>
+    <string name="scan_qr_code">مسح رمز QR</string>
+    <string name="qr_scan_unavailable">مسح رمز QR غير متاح على هذا الجهاز</string>
+    <string name="home_page">الصفحة الرئيسية</string>
+    <string name="home_page_desc">تُفتح في كل علامة تبويب جديدة. اتركها فارغة للبدء بشريط عنوان فارغ.</string>
+    <string name="home_page_invalid">أدخل عنوان موقع، مثل example.com</string>
+    <string name="new_tor_identity">هوية Tor جديدة</string>
+    <string name="new_tor_identity_done">هوية Tor الجديدة جاهزة. أُعيد تحميل صفحات Tor.</string>
+    <string name="new_tor_identity_failed">تعذّر تغيير الهوية الآن. انتظر بضع ثوانٍ وحاول مرة أخرى.</string>
+    <string name="tor_bridges">جسور Tor</string>
+    <string name="tor_bridges_desc">إذا كانت شبكتك تحظر Tor، الصق الجسور هنا، جسر في كل سطر (مثل 203.0.113.5:443). الجسور العادية فقط مدعومة.</string>
+    <string name="tor_bridges_invalid">بعض الأسطر ليست جسورًا صالحة. استخدم الصيغة IP:port متبوعة اختياريًا ببصمة.</string>
+    <string name="popup_blocked">تم حظر نافذة منبثقة</string>
 </resources>

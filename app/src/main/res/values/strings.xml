@@ -685,4 +685,17 @@
     <string name="support_failed">The purchase didn\'t go through.</string>
     <string name="support_checked">Checked your purchases with Google Play.</string>
     <string name="support_restore">Restore purchases</string>
+    <string name="voice_search">Voice search</string>
+    <string name="scan_qr_code">Scan QR code</string>
+    <string name="qr_scan_unavailable">QR scanning isn\'t available on this device</string>
+    <string name="home_page">Home page</string>
+    <string name="home_page_desc">Opened in every new tab. Leave empty to start with a blank address bar.</string>
+    <string name="home_page_invalid">Enter a website address, like example.com</string>
+    <string name="new_tor_identity">New Tor identity</string>
+    <string name="new_tor_identity_done">New Tor identity ready. Tor pages were reloaded.</string>
+    <string name="new_tor_identity_failed">Couldn\'t change identity yet. Wait a few seconds and try again.</string>
+    <string name="tor_bridges">Tor bridges</string>
+    <string name="tor_bridges_desc">If your network blocks Tor, paste bridges here, one per line (for example 203.0.113.5:443). Only plain bridges are supported.</string>
+    <string name="tor_bridges_invalid">Some lines aren\'t valid bridges. Use the form IP:port, optionally followed by a fingerprint.</string>
+    <string name="popup_blocked">Pop-up blocked</string>
 </resources>

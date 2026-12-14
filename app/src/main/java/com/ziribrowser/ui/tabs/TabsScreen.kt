@@ -243,7 +243,10 @@ fun TabsScreen(container: AppContainer, onOpenBrowser: () -> Unit, onHome: () ->
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + LocalBarClearance.current),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Button({ mgr.openTab(null, isPrivate = privateMode, isTor = torMode); onOpenBrowser() }, Modifier.weight(1f)) {
+            Button({
+                if (!privateMode && !torMode && !mgr.hasHomePage) onHome() // a new tab is the start page, as in Chrome
+                else { mgr.openNewTab(isPrivate = privateMode, isTor = torMode); onOpenBrowser() }
+            }, Modifier.weight(1f)) {
                 Icon(Icons.Rounded.Add, null); Text(if (torMode) " " + stringResource(R.string.new_tor_tab) else if (privateMode) " " + stringResource(R.string.new_private_tab) else " " + stringResource(R.string.new_tab))
             }
             FilledTonalButton({ torMode = false; privateMode = !privateMode }, Modifier.weight(1f)) {

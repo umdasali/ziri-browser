@@ -32,6 +32,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import com.ziribrowser.ui.rememberQrScan
+import com.ziribrowser.ui.rememberVoiceSearch
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -156,6 +161,9 @@ fun HomeScreen(container: AppContainer, onOpenBrowser: () -> Unit, onNavigate: (
         fun submit() {
             if (query.isNotBlank()) { focusManager.clearFocus(); open(UrlUtils.resolve(query, engine)); query = "" }
         }
+        val voice = rememberVoiceSearch { spoken -> focusManager.clearFocus(); open(UrlUtils.resolve(spoken, engine)) }
+        // A QR code with a web address opens it; anything else (Wi-Fi details, contact cards...) is only placed in the bar, never searched for.
+        val scanQr = rememberQrScan { raw -> val t = raw.trim(); if (UrlUtils.isHttp(t)) open(t) else query = t }
         GlassSurface(shape = CircleShape, strong = true, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(start = 6.dp, end = 6.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 EngineDropdown(engine) { scope.launch { container.settings.setSearchEngine(it) } }
@@ -175,7 +183,11 @@ fun HomeScreen(container: AppContainer, onOpenBrowser: () -> Unit, onNavigate: (
                         }
                     },
                 )
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp).clip(CircleShape).clickable(role = androidx.compose.ui.semantics.Role.Button) { submit() }) {
+                if (query.isEmpty()) {
+                    // Nothing typed yet: offer the other ways in. The teal Search button comes back as soon as there is text.
+                    voice?.let { v -> IconButton(v, Modifier.size(40.dp)) { Icon(Icons.Rounded.Mic, stringResource(R.string.voice_search), tint = MaterialTheme.colorScheme.primary) } }
+                    IconButton(scanQr, Modifier.size(40.dp)) { Icon(Icons.Rounded.QrCodeScanner, stringResource(R.string.scan_qr_code), tint = MaterialTheme.colorScheme.primary) }
+                } else Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp).clip(CircleShape).clickable(role = androidx.compose.ui.semantics.Role.Button) { submit() }) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.Search, stringResource(R.string.search), tint = MaterialTheme.colorScheme.onPrimary)
                     }

@@ -50,6 +50,17 @@ object PrivateProfile {
         listOfNotNull(if (tor != true) NAME else null, if (tor != false) TOR_NAME else null).forEach { n -> wipe(n, 0) }
     }
 
+    /** Empties the Tor profile's cookies and site storage while its tabs stay open (used by "New Tor identity"). */
+    fun clearTorData() {
+        if (!isSupported) return
+        runCatching {
+            ProfileStore.getInstance().getProfile(TOR_NAME)?.let { p ->
+                p.cookieManager.removeAllCookies(null)
+                p.webStorage.deleteAllData()
+            }
+        }
+    }
+
     /** Profiles whose wipe has not succeeded yet; a new private tab finishes the job before it starts. */
     private val pending: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
 
