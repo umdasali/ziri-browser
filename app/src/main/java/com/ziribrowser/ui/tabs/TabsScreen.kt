@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -111,16 +113,33 @@ fun TabsScreen(container: AppContainer, onOpenBrowser: () -> Unit, onHome: () ->
         }
 
         // ---- Normal / Private switch ------------------------------------------------------------
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            SegmentedButton(!privateMode && !torMode, { privateMode = false; torMode = false }, SegmentedButtonDefaults.itemShape(0, 3)) {
-                Text(stringResource(R.string.tabs_2, tabs.count { !it.isPrivate }), maxLines = 1)
+        // One rounded track; the chosen mode is a raised pill inside it, with a small count bubble on each.
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(26.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)).padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            @Composable
+            fun RowScope.mode(selected: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, count: Int, onClick: () -> Unit) {
+                val bg by androidx.compose.animation.animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent, label = "mode")
+                val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                Row(
+                    Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).background(bg)
+                        .clickable(role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick).padding(horizontal = 6.dp),
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(icon, null, Modifier.size(18.dp), tint = fg)
+                    Text(label, Modifier.padding(start = 6.dp), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, style = MaterialTheme.typography.labelLarge)
+                    Box(
+                        Modifier.padding(start = 6.dp).defaultMinSize(minWidth = 20.dp, minHeight = 20.dp).clip(CircleShape)
+                            .background(if (selected) fg.copy(alpha = 0.22f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)).padding(horizontal = 5.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(count.toString(), color = fg, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold) }
+                }
             }
-            SegmentedButton(privateMode && !torMode, { privateMode = true; torMode = false }, SegmentedButtonDefaults.itemShape(1, 3), icon = {
-                Icon(Icons.Rounded.VisibilityOff, null, Modifier.size(18.dp))
-            }) { Text(stringResource(R.string.private_text_3, tabs.count { it.isPrivate && !it.isTor }), maxLines = 1) }
-            SegmentedButton(torMode, { privateMode = true; torMode = true }, SegmentedButtonDefaults.itemShape(2, 3), icon = {
-                Icon(Icons.Rounded.Shield, null, Modifier.size(18.dp))
-            }) { Text(stringResource(R.string.tor_2, tabs.count { it.isTor }), maxLines = 1) }
+            mode(!privateMode && !torMode, Icons.Rounded.Tab, stringResource(R.string.tabs), tabs.count { !it.isPrivate }) { privateMode = false; torMode = false }
+            mode(privateMode && !torMode, Icons.Rounded.VisibilityOff, stringResource(R.string.private_text_2), tabs.count { it.isPrivate && !it.isTor }) { privateMode = true; torMode = false }
+            mode(torMode, Icons.Rounded.Shield, stringResource(R.string.tor), tabs.count { it.isTor }) { privateMode = true; torMode = true }
         }
 
         // ---- address bar: works with zero tabs ------------------------------------------------------
