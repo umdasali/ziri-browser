@@ -225,11 +225,18 @@ private fun BookmarkCard(
     val description = info?.description.orEmpty()
     val actions: @Composable (Boolean) -> Unit = { overPicture ->
         // Over a picture the buttons sit on small dark discs so they stay visible on any image; otherwise they are plain icons.
-        val chip = if (overPicture) Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)) else Modifier.size(36.dp)
         val tint = if (overPicture) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
-            IconButton(onEdit, chip) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit), Modifier.size(18.dp), tint = tint) }
-            IconButton(onDelete, chip) { Icon(Icons.Rounded.Close, stringResource(R.string.delete), Modifier.size(18.dp), tint = tint) }
+        val disc = if (overPicture) Modifier.background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f)) else Modifier
+        // Plain clickable boxes, not IconButtons: those pad themselves to a 48dp touch target, which made the two discs overlap.
+        @Composable
+        fun action(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) = Box(
+            Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).then(disc)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, description, Modifier.size(18.dp), tint = tint) }
+        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            action(Icons.Rounded.Edit, stringResource(R.string.edit), onEdit)
+            action(Icons.Rounded.Close, stringResource(R.string.delete), onDelete)
         }
     }
     com.ziribrowser.ui.GlassSurface(
