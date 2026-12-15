@@ -47,16 +47,29 @@ fun rememberQrScan(onText: (String) -> Unit): () -> Unit {
     val context = LocalContext.current
     val latest = rememberUpdatedState(onText)
     val unavailable = stringResource(R.string.qr_scan_unavailable)
-    return {
+    // The scanner's screen is a Play services module that real phones download on first use (the emulator already has it). If starting
+    // fails, ask Play services to install it, then try once more; only a second failure is reported, with its code so it can be traced.
+    fun scan(retry: Boolean) {
         runCatching {
             val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
-            GmsBarcodeScanning.getClient(context, options).startScan()
+            val scanner = GmsBarcodeScanning.getClient(context, options)
+            scanner.startScan()
                 .addOnSuccessListener { code -> code.rawValue?.takeIf { it.isNotBlank() }?.let { latest.value(it) } }
                 .addOnFailureListener { e ->
+                    val code = (e as? com.google.mlkit.common.MlKitException)?.errorCode
                     // Backing out of the scanner is not an error.
-                    val cancelled = (e as? com.google.mlkit.common.MlKitException)?.errorCode == com.google.mlkit.common.MlKitException.CODE_SCANNER_CANCELLED
-                    if (!cancelled) Toast.makeText(context, unavailable, Toast.LENGTH_LONG).show()
+                    if (code == com.google.mlkit.common.MlKitException.CODE_SCANNER_CANCELLED) return@addOnFailureListener
+                    android.util.Log.w("ZiriQr", "scan failed (code $code)", e)
+                    if (!retry) { Toast.makeText(context, unavailable + (code?.let { " ($it)" } ?: ""), Toast.LENGTH_LONG).show(); return@addOnFailureListener }
+                    val request = com.google.android.gms.common.moduleinstall.ModuleInstallRequest.newBuilder().addApi(scanner).build()
+                    com.google.android.gms.common.moduleinstall.ModuleInstall.getClient(context).installModules(request)
+                        .addOnSuccessListener { scan(false) }
+                        .addOnFailureListener { ie ->
+                            android.util.Log.w("ZiriQr", "module install failed", ie)
+                            Toast.makeText(context, unavailable + " (${code ?: "-"})", Toast.LENGTH_LONG).show()
+                        }
                 }
         }.onFailure { Toast.makeText(context, unavailable, Toast.LENGTH_LONG).show() }
     }
+    return { scan(true) }
 }
