@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -205,32 +206,52 @@ fun TabsScreen(container: AppContainer, onOpenBrowser: () -> Unit, onHome: () ->
                             modifier = Modifier.heightIn(min = 110.dp).animateItem(),
                             onClick = { mgr.setActive(t.id); onOpenBrowser() },
                         ) {
-                            Column(Modifier.padding(12.dp)) {
+                            val host = com.ziribrowser.browser.UrlUtils.host(t.url).removePrefix("www.")
+                            // Page picture for tabs we have no live snapshot of (e.g. after a restart); never fetched for private or Tor tabs.
+                            val info by androidx.compose.runtime.produceState<com.ziribrowser.web.PagePreview?>(null, t.url, t.isPrivate) {
+                                value = if (t.isPrivate || t.url.isEmpty()) null else container.siteMeta.card(t.url)
+                            }
+                            val remote by com.ziribrowser.ui.rememberRemoteImage(container, info?.image)
+                            Column(Modifier.padding(8.dp)) {
                                 Box(
-                                    Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+                                    Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(14.dp)).background(
+                                        androidx.compose.ui.graphics.Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), MaterialTheme.colorScheme.surfaceVariant)),
+                                    ),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     val thumb = thumbs[t.id]
-                                    if (thumb != null && !t.isPrivate) {
-                                        Image(thumb.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+                                    val picture = if (t.isPrivate) null else thumb ?: remote
+                                    if (picture != null) {
+                                        Image(picture.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
                                     } else if (t.isPrivate) {
-                                        Icon(if (t.isTor) Icons.Rounded.Shield else Icons.Rounded.VisibilityOff, null, tint = MaterialTheme.colorScheme.primary)
+                                        Icon(if (t.isTor) Icons.Rounded.Shield else Icons.Rounded.VisibilityOff, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
+                                    } else if (t.url.isNotEmpty()) {
+                                        com.ziribrowser.ui.SiteIcon(container, t.url, t.title.ifEmpty { t.url }, 52.dp)
                                     } else {
-                                        SiteAvatar(t.title.ifEmpty { t.url }, 40.dp)
+                                        Icon(Icons.Rounded.Search, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
                                     }
+                                    // Close sits on the picture, on a small dark disc so it shows on any image.
+                                    Box(
+                                        Modifier.align(Alignment.TopEnd).padding(6.dp).size(30.dp).clip(CircleShape)
+                                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f))
+                                            .clickable(role = androidx.compose.ui.semantics.Role.Button) { mgr.closeTab(t.id) },
+                                        contentAlignment = Alignment.Center,
+                                    ) { Icon(Icons.Rounded.Close, stringResource(R.string.close_tab), Modifier.size(16.dp), tint = androidx.compose.ui.graphics.Color.White) }
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (t.isPrivate) Icon(Icons.Rounded.VisibilityOff, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 6.dp).size(18.dp))
+                                Column(Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = 4.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        if (t.isPrivate) Icon(if (t.isTor) Icons.Rounded.Shield else Icons.Rounded.VisibilityOff, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 4.dp).size(14.dp))
+                                        Text(
+                                            host.ifEmpty { stringResource(R.string.new_tab) }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
                                     Text(
-                                        t.title.ifEmpty { t.url.ifEmpty { stringResource(R.string.new_tab) } }, fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                                        t.title.ifEmpty { host.ifEmpty { stringResource(R.string.new_tab) } }, fontWeight = FontWeight.SemiBold,
+                                        style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(top = 2.dp),
                                     )
-                                    IconButton({ mgr.closeTab(t.id) }) { Icon(Icons.Rounded.Close, stringResource(R.string.close_tab)) }
                                 }
-                                Text(
-                                    t.url, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
-                                )
                             }
                         }
                     }
