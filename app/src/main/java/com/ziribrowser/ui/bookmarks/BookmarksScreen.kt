@@ -223,35 +223,43 @@ private fun BookmarkCard(
     val host = UrlUtils.host(b.url).ifEmpty { b.url }
     val title = b.title.ifBlank { info?.title.orEmpty() }.ifBlank { host }
     val description = info?.description.orEmpty()
+    val actions: @Composable (Boolean) -> Unit = { overPicture ->
+        // Over a picture the buttons sit on small dark discs so they stay visible on any image; otherwise they are plain icons.
+        val chip = if (overPicture) Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)) else Modifier.size(36.dp)
+        val tint = if (overPicture) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+            IconButton(onEdit, chip) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit), Modifier.size(18.dp), tint = tint) }
+            IconButton(onDelete, chip) { Icon(Icons.Rounded.Close, stringResource(R.string.delete), Modifier.size(18.dp), tint = tint) }
+        }
+    }
     com.ziribrowser.ui.GlassSurface(
         modifier = modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
         onClick = onOpen,
     ) {
         Column {
-            picture?.let {
+            val pic = picture
+            if (pic != null) Box {
                 androidx.compose.foundation.Image(
-                    it.asImageBitmap(), null,
-                    Modifier.fillMaxWidth().height(150.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)),
+                    pic.asImageBitmap(), null,
+                    Modifier.fillMaxWidth().height(160.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)),
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                 )
+                Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) { actions(true) }
             }
-            Row(Modifier.padding(start = 14.dp, top = 12.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
-                com.ziribrowser.ui.SiteIcon(container, b.url, title, 40.dp, Modifier.padding(end = 12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (description.isNotBlank()) Text(
-                        description, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp),
-                    )
+            Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    com.ziribrowser.ui.SiteIcon(container, b.url, title, 28.dp, Modifier.padding(end = 10.dp))
                     Text(
                         (if (b.folder.isNotEmpty()) "${b.folder} · " else "") + host, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f),
                     )
+                    if (pic == null) actions(false)
                 }
-                Column {
-                    IconButton(onEdit, Modifier.size(36.dp)) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit), Modifier.size(20.dp)) }
-                    IconButton(onDelete, Modifier.size(36.dp)) { Icon(Icons.Rounded.Close, stringResource(R.string.delete), Modifier.size(20.dp)) }
-                }
+                Text(title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp, end = 4.dp))
+                if (description.isNotBlank()) Text(
+                    description, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, end = 4.dp),
+                )
             }
         }
     }
