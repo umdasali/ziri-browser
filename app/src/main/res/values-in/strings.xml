@@ -694,4 +694,5 @@
     <string name="tor_bridges_desc">Jika jaringan Anda memblokir Tor, tempel bridge di sini, satu per baris (misalnya 203.0.113.5:443). Hanya bridge biasa yang didukung.</string>
     <string name="tor_bridges_invalid">Beberapa baris bukan bridge yang valid. Gunakan format IP:port, boleh diikuti sidik jari.</string>
     <string name="popup_blocked">Pop-up diblokir</string>
+    <string name="ziri_privacy_policy_title">Kebijakan Privasi Ziri Browser</string>
 </resources>

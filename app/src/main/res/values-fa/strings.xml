@@ -697,4 +697,5 @@
     <string name="tor_bridges_desc">اگر شبکه شما Tor را مسدود می‌کند، پل‌ها را اینجا بچسبانید، هر پل در یک خط (مثلاً 203.0.113.5:443). فقط پل‌های ساده پشتیبانی می‌شوند.</string>
     <string name="tor_bridges_invalid">برخی خطوط پل معتبر نیستند. از قالب IP:port و در صورت تمایل اثر انگشت بعد از آن استفاده کنید.</string>
     <string name="popup_blocked">پنجره بازشو مسدود شد</string>
+    <string name="ziri_privacy_policy_title">سیاست حریم خصوصی مرورگر Ziri</string>
 </resources>

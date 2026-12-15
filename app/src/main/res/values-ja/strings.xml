@@ -694,4 +694,5 @@
     <string name="tor_bridges_desc">ネットワークでTorがブロックされている場合は、ブリッジを1行に1つずつ貼り付けてください（例: 203.0.113.5:443）。通常のブリッジのみ対応しています。</string>
     <string name="tor_bridges_invalid">無効なブリッジの行があります。IP:ポート形式で、必要ならフィンガープリントを続けてください。</string>
     <string name="popup_blocked">ポップアップをブロックしました</string>
+    <string name="ziri_privacy_policy_title">Ziri ブラウザのプライバシーポリシー</string>
 </resources>

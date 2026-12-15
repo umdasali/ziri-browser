@@ -694,4 +694,5 @@
     <string name="tor_bridges_desc">如果你的网络屏蔽了 Tor，请在此粘贴网桥，每行一个（例如 203.0.113.5:443）。仅支持普通网桥。</string>
     <string name="tor_bridges_invalid">有些行不是有效的网桥。请使用 IP:端口 的格式，可在后面加指纹。</string>
     <string name="popup_blocked">已拦截弹出窗口</string>
+    <string name="ziri_privacy_policy_title">Ziri 浏览器隐私政策</string>
 </resources>

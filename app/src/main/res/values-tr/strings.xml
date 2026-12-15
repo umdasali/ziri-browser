@@ -697,4 +697,5 @@
     <string name="tor_bridges_desc">Ağınız Tor\'u engelliyorsa köprüleri buraya yapıştırın, her satıra bir tane (örneğin 203.0.113.5:443). Yalnızca düz köprüler desteklenir.</string>
     <string name="tor_bridges_invalid">Bazı satırlar geçerli köprü değil. IP:port biçimini kullanın, istenirse ardından parmak izi ekleyin.</string>
     <string name="popup_blocked">Açılır pencere engellendi</string>
+    <string name="ziri_privacy_policy_title">Ziri Browser Gizlilik Politikası</string>
 </resources>

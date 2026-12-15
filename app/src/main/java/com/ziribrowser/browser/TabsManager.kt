@@ -4,6 +4,7 @@ import com.ziribrowser.R
 import com.ziribrowser.ziriString
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.content.MutableContextWrapper
 import android.graphics.Bitmap
 import android.net.http.SslError
@@ -211,6 +212,40 @@ class TabsManager(
 
     private fun privacyHeaders(): Map<String, String> =
         if (privacy.sendGpc) mapOf("Sec-GPC" to "1", "DNT" to "1") else emptyMap()
+
+    private fun isPlayAppPage(uri: android.net.Uri): Boolean =
+        uri.scheme == "https" && uri.host.equals("play.google.com", true) && uri.path.orEmpty().startsWith("/store/apps/details") && !uri.getQueryParameter("id").isNullOrBlank()
+
+    /** Opens a Play Store app page in the Play Store app; false (page loads normally) if it isn't installed. */
+    private fun openPlayApp(uri: android.net.Uri): Boolean = runCatching {
+        val i = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=" + android.net.Uri.encode(uri.getQueryParameter("id"))))
+            .setPackage("com.android.vending").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        appContext.startActivity(i); true
+    }.getOrDefault(false)
+
+    /** Starts the app behind an intent: or market: link. Anything that could aim at one specific component of another app is cleared first. */
+    private fun openExternal(view: WebView, u: String) {
+        runCatching {
+            if (u.startsWith("market:", true)) {
+                appContext.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u)).setPackage("com.android.vending").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            }
+            if (!u.startsWith("intent:", true)) return
+            val i = Intent.parseUri(u, Intent.URI_INTENT_SCHEME)
+            val fallback = i.getStringExtra("browser_fallback_url")
+            i.component = null; i.selector = null
+            i.addCategory(Intent.CATEGORY_BROWSABLE)
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (i.data?.scheme.let { it == "file" || it == "content" }) return
+            try { appContext.startActivity(i) }
+            catch (_: android.content.ActivityNotFoundException) {
+                if (fallback != null && UrlUtils.isHttp(fallback)) view.post { load(view, fallback) }
+                else if (i.`package` != null) runCatching {
+                    appContext.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=" + i.`package`)).setPackage("com.android.vending").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
+        }
+    }
 
     private fun load(wv: WebView, url: String) { if (wv !in torUnsafe) wv.loadUrl(url, privacyHeaders()) }
 
@@ -993,7 +1028,13 @@ class TabsManager(
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             // Only http(s) loads in the page; intent:, file:, javascript: and other schemes are refused.
             val u = request.url.toString()
-            if (!UrlUtils.isHttp(u)) return true
+            if (!UrlUtils.isHttp(u)) {
+                // Links that hand over to an app (intent:, market:) work only from a real tap, and never in a Tor tab (the app would not use Tor).
+                if (request.hasGesture() && request.isForMainFrame && tab(id)?.isTor != true) openExternal(view, u)
+                return true
+            }
+            // A Google Play app page opens in the Play Store app (as in Chrome), when it is installed and the person tapped the link.
+            if (request.hasGesture() && request.isForMainFrame && tab(id)?.isTor != true && isPlayAppPage(request.url) && openPlayApp(request.url)) return true
             if (request.isForMainFrame) {
                 // Rewriting re-issues the request as a GET, which would drop a form's POST body, so only plain GETs are rewritten.
                 val isGet = request.method.equals("GET", ignoreCase = true)

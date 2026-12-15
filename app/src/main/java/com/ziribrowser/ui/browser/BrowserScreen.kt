@@ -137,6 +137,7 @@ fun BrowserScreen(container: AppContainer, onClose: () -> Unit, onNavigate: (Str
     val newIdentityDoneText = stringResource(R.string.new_tor_identity_done)
     val newIdentityFailedText = stringResource(R.string.new_tor_identity_failed)
     val tab = tabs.firstOrNull { it.id == activeId }
+    val policyUrl = stringResource(R.string.privacy_policy_url)
 
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     if (tab == null) {
@@ -374,7 +375,9 @@ fun BrowserScreen(container: AppContainer, onClose: () -> Unit, onNavigate: (Str
                             }
                         } else {
                             Text(
-                                UrlUtils.host(tab.url).removePrefix("www.").ifEmpty { tab.url },
+                                // Ziri's own privacy policy shows by name rather than by its web address.
+                                if (tab.url.startsWith(policyUrl.substringBefore('#'))) stringResource(R.string.ziri_privacy_policy_title)
+                                else UrlUtils.host(tab.url).removePrefix("www.").ifEmpty { tab.url },
                                 Modifier.weight(1f).clickable(role = androidx.compose.ui.semantics.Role.Button) { editing = true }.padding(horizontal = 8.dp, vertical = 10.dp),
                                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontWeight = FontWeight.Medium,
                             )

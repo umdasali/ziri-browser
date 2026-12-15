@@ -697,4 +697,5 @@
     <string name="tor_bridges_desc">உங்கள் நெட்வொர்க் Tor-ஐத் தடுத்தால், இங்கே பிரிட்ஜ்களை ஒட்டவும், ஒவ்வொரு வரியிலும் ஒன்று (எ.கா. 203.0.113.5:443). எளிய பிரிட்ஜ்கள் மட்டுமே ஆதரிக்கப்படும்.</string>
     <string name="tor_bridges_invalid">சில வரிகள் சரியான பிரிட்ஜ்கள் அல்ல. IP:port வடிவைப் பயன்படுத்தவும், விருப்பமெனில் கைரேகை சேர்க்கலாம்.</string>
     <string name="popup_blocked">பாப்-அப் தடுக்கப்பட்டது</string>
+    <string name="ziri_privacy_policy_title">Ziri உலாவியின் தனியுரிமைக் கொள்கை</string>
 </resources>

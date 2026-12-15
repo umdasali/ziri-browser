@@ -694,4 +694,5 @@
     <string name="tor_bridges_desc">หากเครือข่ายของคุณบล็อก Tor ให้วางบริดจ์ที่นี่ บรรทัดละหนึ่งรายการ (เช่น 203.0.113.5:443) รองรับเฉพาะบริดจ์แบบธรรมดา</string>
     <string name="tor_bridges_invalid">บางบรรทัดไม่ใช่บริดจ์ที่ถูกต้อง ใช้รูปแบบ IP:พอร์ต และอาจตามด้วยลายนิ้วมือ</string>
     <string name="popup_blocked">บล็อกป๊อปอัปแล้ว</string>
+    <string name="ziri_privacy_policy_title">นโยบายความเป็นส่วนตัวของ Ziri Browser</string>
 </resources>

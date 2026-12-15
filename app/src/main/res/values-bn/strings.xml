@@ -697,4 +697,5 @@
     <string name="tor_bridges_desc">আপনার নেটওয়ার্ক Tor ব্লক করলে এখানে ব্রিজ পেস্ট করুন, প্রতি লাইনে একটি (যেমন 203.0.113.5:443)। শুধু সাধারণ ব্রিজ সমর্থিত।</string>
     <string name="tor_bridges_invalid">কিছু লাইন বৈধ ব্রিজ নয়। IP:port ফর্ম ব্যবহার করুন, চাইলে পরে ফিঙ্গারপ্রিন্ট দিন।</string>
     <string name="popup_blocked">পপ-আপ ব্লক করা হয়েছে</string>
+    <string name="ziri_privacy_policy_title">Ziri ব্রাউজারের গোপনীয়তা নীতি</string>
 </resources>

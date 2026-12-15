@@ -703,4 +703,5 @@
     <string name="tor_bridges_desc">Если ваша сеть блокирует Tor, вставьте сюда мосты, по одному в строке (например, 203.0.113.5:443). Поддерживаются только обычные мосты.</string>
     <string name="tor_bridges_invalid">Некоторые строки не являются допустимыми мостами. Используйте формат IP:порт, при желании с отпечатком.</string>
     <string name="popup_blocked">Всплывающее окно заблокировано</string>
+    <string name="ziri_privacy_policy_title">Политика конфиденциальности Ziri Browser</string>
 </resources>

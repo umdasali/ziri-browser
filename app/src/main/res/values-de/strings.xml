@@ -697,4 +697,5 @@
     <string name="tor_bridges_desc">Wenn dein Netzwerk Tor blockiert, füge hier Bridges ein, eine pro Zeile (z. B. 203.0.113.5:443). Nur einfache Bridges werden unterstützt.</string>
     <string name="tor_bridges_invalid">Einige Zeilen sind keine gültigen Bridges. Verwende die Form IP:Port, optional mit Fingerabdruck.</string>
     <string name="popup_blocked">Pop-up blockiert</string>
+    <string name="ziri_privacy_policy_title">Datenschutzerklärung von Ziri Browser</string>
 </resources>

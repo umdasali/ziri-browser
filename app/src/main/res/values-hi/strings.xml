@@ -697,4 +697,5 @@
     <string name="tor_bridges_desc">अगर आपका नेटवर्क Tor को ब्लॉक करता है, तो यहाँ ब्रिज पेस्ट करें, हर लाइन में एक (जैसे 203.0.113.5:443)। केवल सादे ब्रिज समर्थित हैं।</string>
     <string name="tor_bridges_invalid">कुछ लाइनें मान्य ब्रिज नहीं हैं। IP:port रूप इस्तेमाल करें, चाहें तो उसके बाद फिंगरप्रिंट।</string>
     <string name="popup_blocked">पॉप-अप ब्लॉक किया गया</string>
+    <string name="ziri_privacy_policy_title">Ziri ब्राउज़र की गोपनीयता नीति</string>
 </resources>

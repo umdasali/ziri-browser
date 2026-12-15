@@ -116,6 +116,35 @@ class SiteMetaRepository(context: Context, private val http: OkHttpClient) {
         } catch (_: Exception) { null }
     }
 
+    private val cards = ConcurrentHashMap<String, PagePreview>()
+    private val cardMisses = ConcurrentHashMap<String, Long>()
+
+    /**
+     * Title, description and picture of the exact page that was bookmarked, for the bookmark cards. Read once, kept on this device for
+     * a week; null if the page can't be read (or lookups are off). Plain-http and LAN addresses are never contacted.
+     */
+    suspend fun card(url: String): PagePreview? {
+        val host = key(url)
+        if (!enabled || host.isEmpty() || !com.ziribrowser.browser.UrlUtils.isHttp(url) || com.ziribrowser.browser.UrlUtils.isLocalHost(host) || !url.startsWith("https://")) return null
+        cards[url]?.let { return it }
+        val f = File(dir, "card_" + java.security.MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) } + ".json")
+        val cached = withContext(Dispatchers.IO) {
+            runCatching {
+                if (f.exists() && System.currentTimeMillis() - f.lastModified() < 7L * 24 * 3600 * 1000) JSONObject(f.readText()).let {
+                    PagePreview(url, it.optString("title"), it.optString("desc"), it.optString("site"), it.optString("image").ifEmpty { null }, emptyList())
+                } else null
+            }.getOrNull()
+        }
+        if (cached != null) { cards[url] = cached; return cached }
+        val miss = cardMisses[url]
+        if (miss != null && System.currentTimeMillis() - miss < RETRY_MS) return null
+        val p = gate.withPermit { preview(url) }
+        if (p == null) { cardMisses[url] = System.currentTimeMillis(); return null }
+        cards[url] = p
+        withContext(Dispatchers.IO) { runCatching { f.writeText(JSONObject().put("title", p.title).put("desc", p.description).put("site", p.siteName).put("image", p.image ?: "").toString()) } }
+        return p
+    }
+
     /** Saves the site's icon and basic info if we don't have them yet. Safe to call repeatedly. */
     suspend fun ensure(url: String) {
         val host = key(url)

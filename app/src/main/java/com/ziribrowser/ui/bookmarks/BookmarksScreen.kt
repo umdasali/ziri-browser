@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -146,24 +150,11 @@ fun BookmarksScreen(container: AppContainer, onOpenBrowser: () -> Unit) {
         if (loaded != null && items.isEmpty()) EmptyState(stringResource(if (query.isNotBlank()) R.string.no_matches else R.string.no_bookmarks_yet), Icons.Rounded.Bookmark)
         LazyColumn(Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = LocalBarClearance.current)) {
             items(items, key = { it.id }) { b ->
-                Row(
-                    Modifier.fillMaxWidth().animateItem().clickable(role = androidx.compose.ui.semantics.Role.Button) {
-                        container.tabs.openTab(b.url); onOpenBrowser()
-                    }.padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    com.ziribrowser.ui.SiteIcon(container, b.url, b.title.ifEmpty { b.url }, 40.dp, Modifier.padding(end = 12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(b.title.ifEmpty { b.url }, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            (if (b.folder.isNotEmpty()) "${b.folder} · " else "") + b.url, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    IconButton({ editing = b }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit)) }
-                    IconButton({ scope.launch { dao.delete(b.id) } }) { Icon(Icons.Rounded.Close, stringResource(R.string.delete)) }
-                }
+                BookmarkCard(
+                    container, b, Modifier.animateItem().padding(horizontal = 16.dp, vertical = 8.dp),
+                    onOpen = { container.tabs.openTab(b.url); onOpenBrowser() },
+                    onEdit = { editing = b }, onDelete = { scope.launch { dao.delete(b.id) } },
+                )
             }
         }
     }
@@ -218,5 +209,50 @@ fun BookmarksScreen(container: AppContainer, onOpenBrowser: () -> Unit) {
             },
             dismissButton = { TextButton({ editing = null }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+/** A bookmark as a card: the page's own picture, title and description (from its meta tags), with the site's icon, folder and address. */
+@Composable
+private fun BookmarkCard(
+    container: AppContainer, b: BookmarkEntity, modifier: Modifier,
+    onOpen: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit,
+) {
+    val info by androidx.compose.runtime.produceState<com.ziribrowser.web.PagePreview?>(null, b.url) { value = container.siteMeta.card(b.url) }
+    val picture by com.ziribrowser.ui.rememberRemoteImage(container, info?.image)
+    val host = UrlUtils.host(b.url).ifEmpty { b.url }
+    val title = b.title.ifBlank { info?.title.orEmpty() }.ifBlank { host }
+    val description = info?.description.orEmpty()
+    com.ziribrowser.ui.GlassSurface(
+        modifier = modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+        onClick = onOpen,
+    ) {
+        Column {
+            picture?.let {
+                androidx.compose.foundation.Image(
+                    it.asImageBitmap(), null,
+                    Modifier.fillMaxWidth().height(150.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                )
+            }
+            Row(Modifier.padding(start = 14.dp, top = 12.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
+                com.ziribrowser.ui.SiteIcon(container, b.url, title, 40.dp, Modifier.padding(end = 12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (description.isNotBlank()) Text(
+                        description, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp),
+                    )
+                    Text(
+                        (if (b.folder.isNotEmpty()) "${b.folder} · " else "") + host, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+                Column {
+                    IconButton(onEdit, Modifier.size(36.dp)) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit), Modifier.size(20.dp)) }
+                    IconButton(onDelete, Modifier.size(36.dp)) { Icon(Icons.Rounded.Close, stringResource(R.string.delete), Modifier.size(20.dp)) }
+                }
+            }
+        }
     }
 }

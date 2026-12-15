@@ -698,4 +698,5 @@
     <string name="tor_bridges_desc">If your network blocks Tor, paste bridges here, one per line (for example 203.0.113.5:443). Only plain bridges are supported.</string>
     <string name="tor_bridges_invalid">Some lines aren\'t valid bridges. Use the form IP:port, optionally followed by a fingerprint.</string>
     <string name="popup_blocked">Pop-up blocked</string>
+    <string name="ziri_privacy_policy_title">Ziri Browser\'s Privacy Policy</string>
 </resources>

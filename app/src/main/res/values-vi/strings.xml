@@ -694,4 +694,5 @@
     <string name="tor_bridges_desc">Nếu mạng của bạn chặn Tor, hãy dán các cầu nối vào đây, mỗi dòng một cầu nối (ví dụ 203.0.113.5:443). Chỉ hỗ trợ cầu nối thường.</string>
     <string name="tor_bridges_invalid">Một số dòng không phải cầu nối hợp lệ. Dùng dạng IP:cổng, có thể kèm dấu vân tay.</string>
     <string name="popup_blocked">Đã chặn cửa sổ bật lên</string>
+    <string name="ziri_privacy_policy_title">Chính sách quyền riêng tư của Ziri Browser</string>
 </resources>

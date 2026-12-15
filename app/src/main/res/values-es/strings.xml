@@ -700,4 +700,5 @@
     <string name="tor_bridges_desc">Si tu red bloquea Tor, pega aquí los puentes, uno por línea (por ejemplo 203.0.113.5:443). Solo se admiten puentes simples.</string>
     <string name="tor_bridges_invalid">Algunas líneas no son puentes válidos. Usa el formato IP:puerto, opcionalmente seguido de una huella.</string>
     <string name="popup_blocked">Ventana emergente bloqueada</string>
+    <string name="ziri_privacy_policy_title">Política de privacidad de Ziri Browser</string>
 </resources>

@@ -694,4 +694,5 @@
     <string name="tor_bridges_desc">네트워크에서 Tor를 차단한다면 브리지를 한 줄에 하나씩 붙여 넣으세요(예: 203.0.113.5:443). 일반 브리지만 지원됩니다.</string>
     <string name="tor_bridges_invalid">올바르지 않은 브리지 줄이 있습니다. IP:포트 형식을 사용하고 필요하면 지문을 뒤에 붙이세요.</string>
     <string name="popup_blocked">팝업을 차단했습니다</string>
+    <string name="ziri_privacy_policy_title">Ziri 브라우저 개인정보처리방침</string>
 </resources>
