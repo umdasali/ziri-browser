@@ -103,6 +103,12 @@ import androidx.compose.ui.focus.onFocusChanged
 import com.ziribrowser.browser.FindState
 import com.ziribrowser.ui.SuggestionsPanel
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.mutableFloatStateOf
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
@@ -204,6 +210,9 @@ fun BrowserScreen(container: AppContainer, onClose: () -> Unit, onNavigate: (Str
     val prompt by tabsMgr.permissionPrompt.collectAsStateWithLifecycle()
     var showConnection by remember { mutableStateOf(false) }
     var showMedia by remember { mutableStateOf(false) }
+    // Where the download button was left (negative = not moved yet).
+    var fabX by androidx.compose.runtime.saveable.rememberSaveable { mutableFloatStateOf(-1f) }
+    var fabY by androidx.compose.runtime.saveable.rememberSaveable { mutableFloatStateOf(-1f) }
     val detected by tabsMgr.detectedMedia.collectAsStateWithLifecycle()
 
     BackHandler(enabled = findOpen) { tabsMgr.stopFind(tab.id); findOpen = false }
@@ -294,16 +303,42 @@ fun BrowserScreen(container: AppContainer, onClose: () -> Unit, onNavigate: (Str
                 Text(stringResource(R.string.enter_a_search_or_address_above), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.Center))
             }
-            // UC-style floating button: appears when the page has loaded a video or audio file.
+            // Floating download button: appears when the page has loaded a video or audio file. Icon only, and it can be
+            // dragged anywhere (it snaps to the nearest side), so it never has to sit on top of a page button.
             val mediaCount = detected[tab.id]?.size ?: 0
             if (mediaCount > 0 && tab.sslProblem == null) {
-                GlassSurface(
-                    Modifier.align(Alignment.BottomEnd).padding(16.dp), shape = androidx.compose.foundation.shape.CircleShape,
-                    strong = true, highlight = true, onClick = { showMedia = true },
-                ) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Download, stringResource(R.string.download_video), tint = MaterialTheme.colorScheme.primary)
-                        Text("  " + stringResource(R.string.download_video_2, mediaCount), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    val sizePx = with(density) { 48.dp.toPx() }
+                    val marginPx = with(density) { 12.dp.toPx() }
+                    val maxX = with(density) { maxWidth.toPx() } - sizePx
+                    val maxY = with(density) { maxHeight.toPx() } - sizePx
+                    // Until it is moved it sits low on the right; afterwards it stays where it was left.
+                    val x = if (fabX < 0f) maxX - marginPx else fabX.coerceIn(marginPx, (maxX - marginPx).coerceAtLeast(marginPx))
+                    val y = if (fabY < 0f) maxY - with(density) { 24.dp.toPx() } else fabY.coerceIn(marginPx, (maxY - marginPx).coerceAtLeast(marginPx))
+                    GlassSurface(
+                        Modifier
+                            .offset { androidx.compose.ui.unit.IntOffset(x.roundToInt(), y.roundToInt()) }
+                            .size(48.dp)
+                            .pointerInput(maxX, maxY) {
+                                var px = 0f; var py = 0f
+                                detectDragGestures(
+                                    onDragStart = { px = x; py = y },
+                                    onDrag = { change, drag ->
+                                        change.consume()
+                                        px = (px + drag.x).coerceIn(marginPx, (maxX - marginPx).coerceAtLeast(marginPx))
+                                        py = (py + drag.y).coerceIn(marginPx, (maxY - marginPx).coerceAtLeast(marginPx))
+                                        fabX = px; fabY = py
+                                    },
+                                    onDragEnd = { fabX = if (px + sizePx / 2 < (maxX + sizePx) / 2) marginPx else (maxX - marginPx).coerceAtLeast(marginPx) },
+                                )
+                            },
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        strong = true, highlight = true, onClick = { showMedia = true },
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Download, stringResource(R.string.download_video_2, mediaCount), tint = MaterialTheme.colorScheme.primary)
+                        }
                     }
                 }
             }

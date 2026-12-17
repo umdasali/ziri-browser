@@ -1,0 +1,42 @@
+[Adblock Plus 2.0]
+! Title: Ziri extra ad rules
+! Rules of our own, for what the public lists miss. Same syntax as EasyList.
+!
+! Throwaway top-level domains that ad and redirect networks register by the thousand and rotate every few days, so no list can
+! keep up with the names. Only requests a page makes to such a domain (third-party) are blocked, and so are windows opened to one.
+||cfd^$third-party
+||cyou^$third-party
+||sbs^$third-party
+||icu^$third-party
+||monster^$third-party
+||quest^$third-party
+||bond^$third-party
+||click^$third-party
+||rest^$third-party
+||cfd^$popup
+||cyou^$popup
+||sbs^$popup
+||icu^$popup
+||monster^$popup
+||quest^$popup
+||bond^$popup
+||click^$popup
+||rest^$popup
+!
+! Ad frames seen on anime and streaming sites
+||jpegmafia.xyz^
+||wrackichs.com^
+||bancadeltempoidea.org^
+||stableexmatrixir.net^
+||falsiemoraviddakoit.cyou^
+!
+! Full-screen ad frames and close buttons that an ad network adds to the page
+##[data-shb]
+!
+! Empty ad shells left on kaa.lt after their frames are blocked
+kaa.lt##.rs:has(> .hide-button)
+!
+! aniwatcher.me: ad script, the fake "Browser Issue Detected" register modal, and the offer redirector the modal sends people to
+||d7oc8z3lu6svo.cloudfront.net^
+||aniwatcher.me/load/show/
+aniwatcher.me###mdl-register.regnow

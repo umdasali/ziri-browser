@@ -98,7 +98,7 @@ class TorManager(private val app: Application, private val scope: CoroutineScope
     fun retry() { if (wanted) { stopService(); start() } }
 
     private fun start() {
-        if (!proxySupported) { _state.value = TorState.Failed("This device's web engine can't route pages through Tor."); return }
+        if (!proxySupported) { _state.value = TorState.Failed(ziriString(R.string.tor_shield_unavailable)); return }
         val gen = ++generation
         _state.value = TorState.Starting
         // Nothing can leak while Tor is still connecting. If this can't be applied, there is no safe way to go on: fail instead of loading directly.

@@ -15,6 +15,8 @@ object ResType {
     const val MEDIA = 32
     const val FONT = 64
     const val OTHER = 128
+    /** A new window opened by a script (`$popup` rules). Popup rules live in their own buckets, so ordinary rules never see this type. */
+    const val POPUP = 256
     /** The request type could not be worked out; matches rules that are not limited to images/styles/etc. */
     const val UNKNOWN = 0
     private const val UNKNOWN_MATCHES = SCRIPT or XHR or OTHER
@@ -242,15 +244,30 @@ class FilterSet {
     private val block = Bucket()
     private val allow = Bucket()
     private val siteAllow = Bucket()
+    private val popupBlock = Bucket()
+    private val popupAllow = Bucket()
+    /** Element-hiding rules (`##.ad-box`) found in the same lists. */
+    val cosmetic = CosmeticSet()
     val blockCount get() = block.size
     val allowCount get() = allow.size + siteAllow.size
 
     fun add(line: String) {
+        if (line.isNotEmpty() && line.indexOf('#') >= 0 && cosmetic.add(line)) return
         when (val p = FilterParser.parse(line) ?: return) {
             is Parsed.Block -> block.add(p.rule)
             is Parsed.Allow -> allow.add(p.rule)
             is Parsed.SiteAllow -> siteAllow.add(p.rule)
+            is Parsed.PopupBlock -> popupBlock.add(p.rule)
+            is Parsed.PopupAllow -> popupAllow.add(p.rule)
         }
+    }
+
+    /** True if opening [req] in a new window is blocked by a `$popup` rule. */
+    fun blocksPopup(req: Request): Boolean {
+        if (popupBlock.size == 0) return false
+        val tokens = tokensOf(req.lower)
+        if (popupBlock.find(req, tokens) == null) return false
+        return popupAllow.find(req, tokens) == null
     }
 
     fun addAll(reader: BufferedReader) { reader.forEachLine { add(it) } }
@@ -274,6 +291,8 @@ internal sealed interface Parsed {
     class Block(val rule: Rule) : Parsed
     class Allow(val rule: Rule) : Parsed
     class SiteAllow(val rule: Rule) : Parsed
+    class PopupBlock(val rule: Rule) : Parsed
+    class PopupAllow(val rule: Rule) : Parsed
 }
 
 /** Reads Adblock Plus / EasyList syntax. Rules it can't honour exactly are skipped, never half-applied. */
@@ -310,7 +329,8 @@ internal object FilterParser {
                     o == "third-party" || o == "3p" -> third = 1
                     o == "~third-party" || o == "1p" || o == "first-party" -> third = -1
                     o == "document" || o == "doc" -> document = true
-                    o.startsWith("domain=") -> o.substring(7).split('|').forEach { d ->
+                    o == "popup" -> types = types or ResType.POPUP
+                    o.startsWith("domain=") || o.startsWith("from=") -> o.substring(o.indexOf('=') + 1).split('|').forEach { d ->
                         if (d.startsWith("~")) (exclude ?: ArrayList<String>().also { exclude = it }).add(d.substring(1))
                         else if (d.isNotEmpty()) (include ?: ArrayList<String>().also { include = it }).add(d)
                     }
@@ -335,6 +355,7 @@ internal object FilterParser {
         if (!host && !start && pattern.count { it.isLetterOrDigit() } < 3) return null
 
         val rule = Rule(pattern, host, start, end, third, types, notTypes, include?.toTypedArray(), exclude?.toTypedArray())
+        if (types and ResType.POPUP != 0) return if (exception) Parsed.PopupAllow(rule) else Parsed.PopupBlock(rule)
         return when {
             exception && document -> Parsed.SiteAllow(rule)
             document -> null
@@ -342,4 +363,28 @@ internal object FilterParser {
             else -> Parsed.Block(rule)
         }
     }
+}
+
+
+/**
+ * Third-party scripts and frames from ad networks that rotate their domains daily share one URL shape, whatever the domain:
+ * `/<random id>/<5-7 digit zone number>` (e.g. `/rpn3hoYpLkdnL1/142074`) or `/<1-3 digits>/<32 hex characters>`.
+ * No list can follow the domains, but the shape never changes. Only used for third-party loads that can run code.
+ */
+internal fun looksLikeAdNetworkPath(url: String, type: Int): Boolean {
+    if (type != ResType.UNKNOWN && type != ResType.SCRIPT && type != ResType.SUBDOC && type != ResType.XHR && type != ResType.OTHER) return false
+    val s = url.indexOf("://")
+    if (s < 0) return false
+    val pathStart = url.indexOf('/', s + 3)
+    if (pathStart < 0) return false
+    var end = url.length
+    for (c in "?#") url.indexOf(c, pathStart).let { if (it in 0 until end) end = it }
+    val seg = url.substring(pathStart + 1, end).trimEnd('/').split('/')
+    if (seg.size != 2) return false
+    val a = seg[0]
+    val b = seg[1]
+    if (b.length in 5..7 && b.all { it in '0'..'9' }) {
+        return a.length in 12..40 && a.all { it.isLetterOrDigit() || it == '_' || it == '-' } && a.any { it.isDigit() } && a.any { it.isLetter() }
+    }
+    return a.length in 1..3 && a.all { it in '0'..'9' } && b.length == 32 && b.all { it in '0'..'9' || it in 'a'..'f' }
 }

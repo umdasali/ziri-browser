@@ -278,6 +278,11 @@ class TabsManager(
     private fun blockedResponse() = android.webkit.WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
         .apply { setStatusCodeAndReasonPhrase(403, "Blocked") }
 
+    private fun blockedFrameResponse() = android.webkit.WebResourceResponse(
+        "text/html", "utf-8",
+        java.io.ByteArrayInputStream("<!doctype html><body><script>try{parent.postMessage('__ziri_blocked','*')}catch(e){}</script>".toByteArray()),
+    )
+
     private fun guessType(r: WebResourceRequest): Int = RequestType.guess(r.url.path.orEmpty(), r.requestHeaders["Accept"].orEmpty())
 
     private fun sniff(id: String, url: String, requestHeaders: Map<String, String> = emptyMap()) {
@@ -570,6 +575,7 @@ class TabsManager(
     private fun destroy(id: String, wipe: Boolean = false) {
         sslRefused.remove(id)
         lastPopup.remove(id)
+        popupWatch.remove(id); popupHidden.remove(id); cosmeticReady.remove(id); lastTap.remove(id); pageStartedAt.remove(id); prevPage.remove(id)
         passwords.forget(id)
         runCatching { shieldScripts.remove(id)?.remove() }
         webViews.remove(id)?.apply {
@@ -892,6 +898,15 @@ class TabsManager(
             if (t != null && !wv.canGoBack() && t.title.isBlank() && neverShowedPage) scope.launch(Dispatchers.Main) { closeTab(state.id) }
         }
         wv.addJavascriptInterface(BlobBridge(state.id), "ZiriBlob")
+        trackTaps(state.id, wv)
+        // Hides ad elements (see Cosmetic.kt). Runs before the page's own scripts, in every frame.
+        wv.addJavascriptInterface(CosmeticBridge(state.id), "ZiriCos")
+        if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            if (runCatching {
+                    androidx.webkit.WebViewCompat.addDocumentStartJavaScript(wv, com.ziribrowser.adblock.BlockingManager.cosmeticScript, setOf("*"))
+                    androidx.webkit.WebViewCompat.addDocumentStartJavaScript(wv, com.ziribrowser.adblock.BlockingManager.popupGuardScript, setOf("*"))
+                }.isSuccess) cosmeticReady.add(state.id)
+        }
         wv.setOnLongClickListener {
             val r = wv.hitTestResult
             val extra = r.extra
@@ -983,6 +998,90 @@ class TabsManager(
         scope.launch(Dispatchers.Main) { android.widget.Toast.makeText(appContext, ziriString(R.string.failed), android.widget.Toast.LENGTH_SHORT).show() }
     }
 
+    // ---- redirects a page starts by itself --------------------------------------------------------------
+    private val lastTap = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val pageStartedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val prevPage = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** Remembers when the person last tapped (not scrolled) in the tab: a redirect right after a tap is probably theirs. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun trackTaps(id: String, wv: WebView) {
+        var downAt = 0L; var dx = 0f; var dy = 0f
+        val slop = android.view.ViewConfiguration.get(wv.context).scaledTouchSlop
+        wv.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { downAt = e.eventTime; dx = e.x; dy = e.y }
+                android.view.MotionEvent.ACTION_UP ->
+                    if (e.eventTime - downAt < 500 && Math.abs(e.x - dx) < slop && Math.abs(e.y - dy) < slop) lastTap[id] = android.os.SystemClock.uptimeMillis()
+            }
+            false
+        }
+    }
+
+    /**
+     * A page that has already had ads blocked on it, and then sends the whole tab to another site on its own (no tap, no gesture),
+     * is an ad hijacking the page (fake "browser issue" and "verify you are human" pages). Pages without blocked ads, and anything
+     * the person just tapped, are never touched.
+     */
+    private fun isHijack(id: String, target: String, request: WebResourceRequest): Boolean {
+        if (!request.isForMainFrame || request.hasGesture() || request.isRedirect) return false
+        val cur = tab(id)?.url.orEmpty()
+        if (!UrlUtils.isHttp(cur) || !UrlUtils.isHttp(target)) return false
+        val from = com.ziribrowser.adblock.registrable(UrlUtils.rawHost(cur).lowercase())
+        val to = com.ziribrowser.adblock.registrable(UrlUtils.rawHost(target).lowercase())
+        if (from == to) return false
+        if (blockCounter.blockedNow(id) == 0) return false
+        if (android.os.SystemClock.uptimeMillis() - (lastTap[id] ?: -10_000L) < 5000) return false
+        return blocker.effectiveFor(UrlUtils.rawHost(cur)).ads
+    }
+
+    /** Tabs whose page-start script is installed, so nothing needs injecting by hand. */
+    private val cosmeticReady: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** Hands the page-start script the stylesheet that hides ads. The page only ever gets CSS back, never anything from the app. */
+    private inner class CosmeticBridge(private val tabId: String) {
+        private fun pageHost() = tab(tabId)?.url?.let { UrlUtils.rawHost(it) }.orEmpty()
+
+        @android.webkit.JavascriptInterface
+        fun site(host: String): String = blocker.cosmeticSite(pageHost(), host) ?: "?"
+
+        @android.webkit.JavascriptInterface
+        fun generic(host: String, classes: String, ids: String): String = blocker.cosmeticTokens(pageHost(), host, classes, ids)
+
+        /** A script wants to open a window to [url]. False: don't (and the person is told). */
+        @android.webkit.JavascriptInterface
+        fun popup(frameHost: String, url: String, explicit: Boolean): Boolean {
+            val ok = blocker.allowScriptPopup(pageHost(), frameHost, url, explicit)
+            if (!ok) android.os.Handler(android.os.Looper.getMainLooper()).post { popupBlocked(tabId) }
+            return ok
+        }
+    }
+
+    // ---- pop-up windows ----------------------------------------------------------------------------
+    /** Pop-up tabs whose address is still being checked (until their first page has loaded). */
+    private val popupWatch: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    /** Pop-up tabs not yet on screen: a window that turns out to be an ad is closed before it is ever shown. */
+    private val popupHidden: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** Closes pop-up tab [id] if it is heading to an ad. True if it was closed (the load must not go on). Safe to call from any thread. */
+    private fun vetPopup(id: String, url: String): Boolean {
+        if (id !in popupWatch || !UrlUtils.isHttp(url)) return false
+        val openerId = tab(id)?.openerId
+        val opener = openerId?.let { tab(it)?.url }.orEmpty()
+        if (blocker.blocksPopup(url, opener)) {
+            popupWatch.remove(id); popupHidden.remove(id)
+            android.os.Handler(android.os.Looper.getMainLooper()).post { closeTab(id); if (openerId != null) popupBlocked(openerId) }
+            return true
+        }
+        showPopup(id)
+        return false
+    }
+
+    /** Brings a pop-up tab that was waiting off screen to the front. */
+    private fun showPopup(id: String) {
+        if (popupHidden.remove(id)) android.os.Handler(android.os.Looper.getMainLooper()).post { if (tab(id) != null) _activeId.value = id }
+    }
+
     /** Receives a blob from the page. A page can only add to a transfer Ziri started: it needs the one-time token. */
     private inner class BlobBridge(private val tabId: String) {
         @android.webkit.JavascriptInterface
@@ -1033,6 +1132,20 @@ class TabsManager(
                 if (request.hasGesture() && request.isForMainFrame && tab(id)?.isTor != true) openExternal(view, u)
                 return true
             }
+            if (request.isForMainFrame && vetPopup(id, u)) return true
+            if (isHijack(id, u, request) ||
+                (request.isForMainFrame && !request.hasGesture() && !request.isRedirect && blocker.blocksNavigation(u, tab(id)?.url.orEmpty()))) {
+                popupBlocked(id)
+                // A page that only exists to send you on (an ad gate) would leave the tab stuck on its "please wait" screen: step back.
+                if (android.os.SystemClock.uptimeMillis() - (pageStartedAt[id] ?: 0L) < 12_000) view.post {
+                    when {
+                        view.canGoBack() -> view.goBack()
+                        tab(id)?.openerId != null -> closeTab(id) // a window opened just for the gate: close it
+                        else -> prevPage[id]?.let { load(view, it) } // the gate replaced the page in the history: reopen the page before it
+                    }
+                }
+                return true
+            }
             // A Google Play app page opens in the Play Store app (as in Chrome), when it is installed and the person tapped the link.
             if (request.hasGesture() && request.isForMainFrame && tab(id)?.isTor != true && isPlayAppPage(request.url) && openPlayApp(request.url)) return true
             if (request.isForMainFrame) {
@@ -1071,22 +1184,32 @@ class TabsManager(
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
             val url = request.url.toString()
             sniff(id, url, request.requestHeaders)
+            if (request.isForMainFrame && vetPopup(id, url)) return blockedResponse()
             // Never touch the page itself, only what it pulls in.
             if (!request.isForMainFrame && UrlUtils.isHttp(url)) {
                 val kind = blocker.decide(url, tab(id)?.url.orEmpty(), guessType(request))
-                if (kind != null) { countBlocked(id); return blockedResponse() }
+                if (kind != null) {
+                    countBlocked(id)
+                    // A blocked frame tells the page, which hides the (now empty) frame instead of leaving a blank box or overlay behind.
+                    val hdr = { name: String -> request.requestHeaders.entries.firstOrNull { it.key.equals(name, true) }?.value.orEmpty() }
+                    val isFrame = hdr("Sec-Fetch-Dest").let { it == "iframe" || it == "frame" } || hdr("Accept").startsWith("text/html")
+                    return if (isFrame) blockedFrameResponse() else blockedResponse()
+                }
             }
             return null
         }
 
         private fun hideAdSlots(view: WebView, url: String) {
-            if (UrlUtils.isHttp(url) && blocker.hidesAdSlots(UrlUtils.rawHost(url))) view.evaluateJavascript(com.ziribrowser.adblock.BlockingManager.adSlotScript, null)
+            // Only for a WebView too old to run the page-start script.
+            if (id !in cosmeticReady && UrlUtils.isHttp(url) && blocker.hidesAdSlots(UrlUtils.rawHost(url))) view.evaluateJavascript(com.ziribrowser.adblock.BlockingManager.cosmeticScript + com.ziribrowser.adblock.BlockingManager.popupGuardScript, null)
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             if (_media.value.containsKey(id)) _media.update { it - id }
             passwords.onNavigation(id)
             resetBlocked(id)
+            pageStartedAt[id] = android.os.SystemClock.uptimeMillis()
+            tab(id)?.url?.takeIf { UrlUtils.isHttp(it) && it != url && it != shown(url) }?.let { prevPage[id] = it }
             if (id == _activeId.value) setChromeHidden(false) // a new page: show the bars
             hideAdSlots(view, url)
             update(id) { it.copy(url = shown(url), loading = true, error = null) }
@@ -1095,6 +1218,7 @@ class TabsManager(
         override fun onPageFinished(view: WebView, url: String) {
             // Landed on https: the upgrade worked, so a later visit to the http address must not look like a bounce back.
             if (url.startsWith("https://", ignoreCase = true)) upgrades.remove(id)
+            if (url != "about:blank") showPopup(id)
             update(id) {
                 it.copy(url = shown(url), title = view.title.orEmpty(), loading = false,
                     canGoBack = view.canGoBack(), canGoForward = view.canGoForward())
@@ -1148,7 +1272,11 @@ class TabsManager(
             if (!isUserGesture || now - (lastPopup[id] ?: -10_000L) < 1500) { popupBlocked(id); return false }
             lastPopup[id] = now
             val parent = tab(id)
-            val newId = openTab(null, isPrivate = parent?.isPrivate == true, isTor = parent?.isTor == true, openerId = id)
+            // Kept off screen until its address has been checked: a window that goes to an ad is closed without ever being shown.
+            val newId = openTab(null, isPrivate = parent?.isPrivate == true, isTor = parent?.isTor == true, activate = false, openerId = id)
+            popupWatch.add(newId); popupHidden.add(newId)
+            scope.launch { delay(2500); showPopup(newId) } // a window that stays blank (the page writes into it) must not stay hidden
+            scope.launch { delay(6000); popupWatch.remove(newId) } // ad windows hop through several redirects: keep checking each one for a while
             val newView = WebView(MutableContextWrapper(webContext(appContext)))
             createWebView(tab(newId)!!, newView)
             (resultMsg.obj as WebView.WebViewTransport).webView = newView

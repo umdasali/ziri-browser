@@ -80,6 +80,9 @@ class BlockCounter(private val scope: CoroutineScope, private val publishDelayMs
         }
     }
 
+    /** Requests blocked on the tab's current page so far (not rate-limited like [counts]). */
+    fun blockedNow(id: String): Int = counts_[id]?.get() ?: 0
+
     fun reset(id: String) { if ((counts_[id]?.getAndSet(0) ?: 0) > 0) publish() }
     fun remove(id: String) { counts_.remove(id) }
 

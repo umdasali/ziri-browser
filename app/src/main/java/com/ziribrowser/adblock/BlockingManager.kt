@@ -118,9 +118,11 @@ class BlockingManager(
     private fun load() {
         // Both switches off while this ran (or a manual update with blocking off): don't keep ~30 MB of lists in memory for nothing.
         if (!config.ads && !config.trackers) return
-        val a = build(listOf("easylist.txt"))
+        // Ad blocking goes live as soon as its lists are parsed; the (smaller) tracker lists follow.
+        val a = build(AD_LISTS)
+        ads = a
         val t = build(listOf("easyprivacy.txt", "analytics.txt"))
-        ads = a; trackers = t
+        trackers = t
         _status.update { it.copy(loaded = true, adRules = a.blockCount, trackerRules = t.blockCount) }
     }
 
@@ -130,16 +132,8 @@ class BlockingManager(
         try {
             dir.mkdirs()
             val http = client().newBuilder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
-            for ((name, url) in listOf("easylist.txt" to "https://easylist.to/easylist/easylist.txt", "easyprivacy.txt" to "https://easylist.to/easylist/easyprivacy.txt")) {
-                val tmp = File(dir, "$name.tmp")
-                http.newCall(HttpRequest.Builder().url(url).build()).execute().use { r ->
-                    if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
-                    r.body.byteStream().use { input -> tmp.outputStream().use { input.copyTo(it) } } // streamed to disk, never held in memory
-                }
-                val head = tmp.bufferedReader().use { it.readLine().orEmpty() }
-                val probe = FilterSet().also { s -> tmp.bufferedReader().use(s::addAll) }
-                if (!head.startsWith("[Adblock") || probe.blockCount < 5000) { tmp.delete(); throw IOException("Unexpected list contents") }
-                if (!tmp.renameTo(File(dir, name))) throw IOException("Could not save the list")
+            for (l in REMOTE_LISTS) {
+                try { fetch(http, l) } catch (e: Exception) { if (l.core) throw e } // the extra lists are best effort
             }
             load()
             val now = System.currentTimeMillis()
@@ -150,6 +144,20 @@ class BlockingManager(
             _status.update { it.copy(updating = false, message = ziriString(R.string.couldn_t_update, e.message ?: ziriString(R.string.network_error))) }
             false
         }
+    }
+
+    /** Downloads one list to disk and swaps it in only if it parses into a sensible number of rules. */
+    private fun fetch(http: OkHttpClient, l: RemoteList) {
+        val tmp = File(dir, "${l.name}.tmp")
+        http.newCall(HttpRequest.Builder().url(l.url).build()).execute().use { r ->
+            if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
+            r.body.byteStream().use { input -> tmp.outputStream().use { input.copyTo(it) } } // streamed to disk, never held in memory
+        }
+        val head = tmp.bufferedReader().use { it.readLine().orEmpty() }
+        val probe = FilterSet().also { s -> tmp.bufferedReader().use(s::addAll) }
+        val headOk = !l.core || head.startsWith("[Adblock")
+        if (!headOk || probe.blockCount + probe.cosmetic.size < l.minRules) { tmp.delete(); throw IOException("Unexpected list contents") }
+        if (!tmp.renameTo(File(dir, l.name))) throw IOException("Could not save the list")
     }
 
     fun clearMessage() { _status.update { it.copy(message = null) } }
@@ -174,6 +182,73 @@ class BlockingManager(
     /** True if ads are blocked on [host], so empty ad slots should be hidden there too. */
     fun hidesAdSlots(host: String) = ads != null && effectiveFor(host).ads
 
+    // ---- pop-ups and page cosmetics --------------------------------------------------------------------
+    /**
+     * True if a new window that is about to open [url] (opened from the page [openerUrl]) should be closed. Pop-up rules from the
+     * lists decide, and so does the ordinary ad list: a window that goes straight to an ad network is an ad, whatever the rule says.
+     */
+    fun blocksPopup(url: String, openerUrl: String): Boolean {
+        val cfg = config
+        if (!cfg.ads) return false
+        val a = ads ?: return false
+        val req = Request(url, openerUrl, ResType.POPUP)
+        if (req.host.isEmpty() || isSafe(req)) return false
+        if (!effectiveFor(req.pageHost).ads) return false
+        if (a.blocksPopup(req)) return true
+        return a.blocks(Request(url, openerUrl, ResType.SUBDOC))
+    }
+
+    /**
+     * True if the page [fromUrl] sending the whole tab to [url] on its own (no tap) is an ad redirect: [url] is on the ad lists.
+     * Main-frame loads are never checked as requests, so this covers the one way an ad can still take over the tab.
+     */
+    fun blocksNavigation(url: String, fromUrl: String): Boolean {
+        if (!config.ads || fromUrl.isEmpty()) return false
+        val a = ads ?: return false
+        val req = Request(url, fromUrl, ResType.SUBDOC)
+        if (req.host.isEmpty() || isSafe(req) || !effectiveFor(req.pageHost).ads) return false
+        return a.blocks(req)
+    }
+
+    /**
+     * Should a script on the page (on [frameHost], the tab being on [pageHost]) be allowed to open a window to [url]?
+     * [explicit] is true when the person's last tap was on a real button or link, not on the page's video, background or an overlay.
+     * Ad scripts open their windows from a tap on the player, so a cross-site window needs either an explicit control or a sign-in/share site.
+     */
+    fun allowScriptPopup(pageHost: String, frameHost: String, url: String, explicit: Boolean): Boolean {
+        if (!config.ads || !effectiveFor(pageHost).ads) return true
+        if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return true // blank windows (filled in later), mailto:, blob: …
+        val target = hostOf(url.lowercase())
+        if (target.isEmpty()) return true
+        val site = registrable(target)
+        if (site == registrable(pageHost.lowercase()) || site == registrable(frameHost.lowercase())) return true
+        if (Safe.safeHosts.any { target == it || target.endsWith(".$it") } || Safe.popupHosts.any { target == it || target.endsWith(".$it") }) return true
+        val a = ads
+        if (a != null && (a.blocksPopup(Request(url, "https://$pageHost/", ResType.POPUP)) || a.blocks(Request(url, "https://$pageHost/", ResType.SUBDOC)))) return false
+        return explicit
+    }
+
+    /**
+     * CSS that hides ad elements on a page in a frame served from [frameHost], the tab being on [pageHost].
+     * Null means the lists are not loaded yet (try again shortly); an empty string means nothing to hide.
+     */
+    fun cosmeticSite(pageHost: String, frameHost: String): String? {
+        if (!config.ads) return ""
+        val a = ads ?: return if (System.currentTimeMillis() - failedAt < 60_000) "" else null
+        if (!effectiveFor(pageHost).ads) return ""
+        return adSlotCss + "\n" + a.cosmetic.forHost(frameHost.lowercase().removePrefix("www."))
+    }
+
+    /** CSS for the classes and ids a page has just added (names separated by newlines). */
+    fun cosmeticTokens(pageHost: String, frameHost: String, classes: String, ids: String): String {
+        val a = ads ?: return ""
+        if (!config.ads || !effectiveFor(pageHost).ads) return ""
+        return a.cosmetic.forTokens(
+            frameHost.lowercase().removePrefix("www."),
+            classes.split('\n').filter { it.isNotEmpty() }, ids.split('\n').filter { it.isNotEmpty() },
+        )
+    }
+
     // ---- the decision ---------------------------------------------------------------------------------
     /** Which list blocks [url] on the page [pageUrl], or null to let it load. Never called for the page itself. */
     fun decide(url: String, pageUrl: String, type: Int): ListKind? {
@@ -185,14 +260,14 @@ class BlockingManager(
             ensureLoaded()
             runCatching { loadLatch.await(4, TimeUnit.SECONDS) }
         }
-        val a = ads
+        val a = ads ?: return null
         val t = trackers
-        if (a == null || t == null) return null
         val req = Request(url, pageUrl, type)
         if (req.host.isEmpty() || isSafe(req)) return null
         val eff = effectiveFor(req.pageHost)
         if (eff.ads && a.blocks(req)) return ListKind.ADS
-        if (eff.trackers && t.blocks(req)) return ListKind.TRACKERS
+        if (eff.ads && req.thirdParty && looksLikeAdNetworkPath(url, type)) return ListKind.ADS
+        if (t != null && eff.trackers && t.blocks(req)) return ListKind.TRACKERS
         return null
     }
 
@@ -203,7 +278,46 @@ class BlockingManager(
         return req.lower.contains("/recaptcha/") || req.lower.contains("/turnstile/")
     }
 
+    private class RemoteList(val name: String, val url: String, val core: Boolean, val minRules: Int)
+
     companion object {
+        /**
+         * Wraps window.open in every page and frame. A window to another site is only let through after a tap on a real control or to a
+         * sign-in/share site. A tapped link only counts when the window is that link's own address (ad scripts hook real links and open
+         * their ad from the same tap); otherwise a harmless stand-in is returned (so the page's own code carries on) and the app shows "Pop-up blocked".
+         * The tap that triggered it is not swallowed, so a video still starts when its player was tapped.
+         */
+        val popupGuardScript = """(function(){
+if(window.__ziriPop)return;var B=window.ZiriCos;if(!B||!B.popup)return;window.__ziriPop=1;
+var last=null,lastT=0;
+function mark(e){if(e.isTrusted){last=e.target;lastT=Date.now()}}
+['pointerdown','touchstart','mousedown','click','keydown'].forEach(function(n){window.addEventListener(n,mark,true)});
+function explicit(u){var el=last;if(!el||Date.now()-lastT>3000||!el.closest)return false;
+var c=el.closest('a[href],button,input,select,textarea,summary,label,[role=button],[role=link],[role=menuitem],[role=tab]');if(!c)return false;
+if(c.tagName==='A'){var h=(c.getAttribute('href')||'').trim();if(h&&h.charAt(0)!=='#'&&!/^javascript:/i.test(h)&&c.href!==u)return false}
+try{var r=c.getBoundingClientRect();if(r.width*r.height>0.5*innerWidth*innerHeight)return false;
+if(!((c.innerText||c.value||'').trim()||c.getAttribute('aria-label')||c.getAttribute('title')||c.querySelector('img,svg,picture')))return false}catch(x){}
+return true}
+function ask(u){var ok=true;try{ok=B.popup(location.hostname,u,explicit(u))}catch(x){}return ok}
+function stub(){var n=function(){};return{closed:true,close:n,focus:n,blur:n,postMessage:n,location:{href:'',assign:n,replace:n},document:{write:n,writeln:n,open:n,close:n}}}
+var orig=window.open;
+window.open=function(u,t,f){var a='';try{a=new URL(u==null||u===''?'about:blank':String(u),location.href).href}catch(x){}
+if(!ask(a))return stub();return orig.apply(this,arguments)};
+document.addEventListener('click',function(e){if(e.isTrusted)return;var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;
+var t=(a.target||'').toLowerCase();if(!t||t==='_self'||t==='_top'||t==='_parent')return;
+if(!ask(a.href)){e.preventDefault();e.stopImmediatePropagation()}},true);
+})();"""
+
+        /** Lists that feed the "ads" side. `ziri-ads.txt` is Ziri's own and `adguard-base-delta.txt` is AdGuard Base minus what the other lists already hold; both ship in the app only (refreshed with each release). */
+        private val AD_LISTS = listOf("easylist.txt", "ubo-filters.txt", "ubo-badware.txt", "adguard-mobile.txt", "adguard-base-delta.txt", "ziri-ads.txt")
+        private val REMOTE_LISTS = listOf(
+            RemoteList("easylist.txt", "https://easylist.to/easylist/easylist.txt", core = true, minRules = 5000),
+            RemoteList("easyprivacy.txt", "https://easylist.to/easylist/easyprivacy.txt", core = true, minRules = 5000),
+            RemoteList("ubo-filters.txt", "https://ublockorigin.github.io/uAssets/filters/filters.txt", core = false, minRules = 1000),
+            RemoteList("ubo-badware.txt", "https://ublockorigin.github.io/uAssets/filters/badware.txt", core = false, minRules = 1000),
+            RemoteList("adguard-mobile.txt", "https://filters.adtidy.org/extension/ublock/filters/11.txt", core = false, minRules = 1000),
+        )
+
         /**
          * A short, deliberately conservative list of ad containers, hidden so blocked ads don't leave blank gaps.
          * It only names things that are ad slots by their own markup (Google ad tags, ad-network iframes and
@@ -216,9 +330,39 @@ class BlockingManager(
             "iframe[id^='google_ads']", "[aria-label='Advertisement']", "[aria-label='advertisement']",
         ).joinToString(",") + "{display:none!important}"
 
-        /** Script that adds the stylesheet above once per page. */
-        val adSlotScript = "(function(){if(document.getElementById('ziri-ad-slots'))return;var s=document.createElement('style');s.id='ziri-ad-slots';" +
-            "s.textContent=" + org.json.JSONObject.quote(adSlotCss) + ";(document.head||document.documentElement).appendChild(s)})()"
+        /**
+         * Runs at the start of every page and frame. It asks the app for the CSS that hides ads on this host (and retries for a moment if
+         * the lists are still loading), then watches for new classes and ids and asks for the generic rules that apply to them.
+         * Only the app's own list is ever consulted; the page gets back nothing but a stylesheet.
+         */
+        val cosmeticScript = """(function(){
+if(window.__ziriCos)return;var B=window.ZiriCos;if(!B)return;var host=location.hostname;if(!host)return;window.__ziriCos=1;
+window.addEventListener('message',function(e){if(e.data!=='__ziri_blocked')return;var f=document.getElementsByTagName('iframe');for(var i=0;i<f.length;i++){if(f[i].contentWindow===e.source)f[i].style.setProperty('display','none','important')}});
+var st=null,tries=0;
+function root(){return document.head||document.documentElement}
+function add(css){if(!css)return;var r=root();if(!r){setTimeout(function(){add(css)},20);return}
+if(!st||!st.isConnected){st=document.createElement('style');st.setAttribute('data-ziri','1');r.appendChild(st)}
+st.appendChild(document.createTextNode(css+'\n'))}
+function site(){var c;try{c=B.site(host)}catch(e){return}if(c==='?'){if(tries++<8)setTimeout(site,700);return}add(c)}
+site();
+var sc={},si={},pc=[],pi=[],tm=0;
+function take(e){if(e.nodeType!==1)return;var i=e.id;if(i&&typeof i==='string'&&!si[i]){si[i]=1;pi.push(i)}var c=e.classList;if(c)for(var k=0;k<c.length;k++){var n=c[k];if(!sc[n]){sc[n]=1;pc.push(n)}}}
+function walk(n){take(n);if(n.querySelectorAll){var a=n.querySelectorAll('[class],[id]');for(var k=0;k<a.length;k++)take(a[k])}}
+function flush(){tm=0;if(!pc.length&&!pi.length)return;var c=pc.splice(0,2000),i=pi.splice(0,2000);var r;try{r=B.generic(host,c.join('\n'),i.join('\n'))}catch(e){return}add(r);if(pc.length||pi.length)sched()}
+function sched(){if(!tm)tm=setTimeout(flush,120)}
+var ov=[],ot=0;
+function trap(n){try{if(n.nodeType!==1||n===document.documentElement||n===document.body)return;var cs=getComputedStyle(n);
+if(cs.position!=='fixed'&&cs.position!=='absolute')return;if((parseInt(cs.zIndex,10)||0)<2147483000)return;
+var f=n.tagName==='IFRAME'?n:n.querySelector('iframe');if(!f)return;
+var r=n.getBoundingClientRect();var big=r.width>=innerWidth*0.85&&r.height>=innerHeight*0.85;
+var anon=!n.id&&!n.className&&!f.id&&!f.title&&!/^https?:/i.test(f.getAttribute('src')||'');
+if(!big&&!anon)return;n.style.setProperty('display','none','important')}catch(e){}}
+function sweep(){ot=0;var a=ov.splice(0);for(var k=0;k<a.length;k++){trap(a[k]);var c=a[k].children;if(c)for(var j=0;j<c.length&&j<6;j++)trap(c[j])}}
+function queue(n){if(n.nodeType!==1)return;ov.push(n);if(!ot)ot=setTimeout(sweep,60)}
+function init(){if(document.documentElement){walk(document.documentElement);sched()}}
+try{new MutationObserver(function(ms){for(var k=0;k<ms.length;k++){var m=ms[k];if(m.type==='attributes')take(m.target);else for(var j=0;j<m.addedNodes.length;j++){walk(m.addedNodes[j]);queue(m.addedNodes[j])}}sched()}).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['class','id']})}catch(e){}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();"""
     }
 
     private object Safe {
@@ -226,6 +370,13 @@ class BlockingManager(
             "gstatic.com", "hcaptcha.com", "recaptcha.net", "challenges.cloudflare.com", "accounts.google.com", "appleid.apple.com",
             "paypal.com", "paypalobjects.com", "stripe.com", "stripe.network", "login.microsoftonline.com", "login.live.com",
             "okta.com", "auth0.com", "github.com", "githubassets.com",
+        )
+        /** Sign-in and share windows that pages open on purpose. */
+        val popupHosts = setOf(
+            "google.com", "facebook.com", "twitter.com", "x.com", "instagram.com", "apple.com", "microsoft.com", "live.com", "microsoftonline.com",
+            "discord.com", "discordapp.com", "linkedin.com", "reddit.com", "pinterest.com", "whatsapp.com", "wa.me", "t.me", "telegram.me",
+            "telegram.org", "tumblr.com", "amazon.com", "yahoo.com", "line.me", "vk.com", "ok.ru", "tiktok.com", "kakao.com", "naver.com",
+            "patreon.com", "twitch.tv", "steampowered.com", "spotify.com", "dropbox.com", "slack.com", "zoom.us", "mastodon.social", "bsky.app",
         )
     }
 }
