@@ -905,6 +905,7 @@ class TabsManager(
             if (runCatching {
                     androidx.webkit.WebViewCompat.addDocumentStartJavaScript(wv, com.ziribrowser.adblock.BlockingManager.cosmeticScript, setOf("*"))
                     androidx.webkit.WebViewCompat.addDocumentStartJavaScript(wv, com.ziribrowser.adblock.BlockingManager.popupGuardScript, setOf("*"))
+                    androidx.webkit.WebViewCompat.addDocumentStartJavaScript(wv, com.ziribrowser.adblock.BlockingManager.scriptletScript, setOf("*"))
                 }.isSuccess) cosmeticReady.add(state.id)
         }
         wv.setOnLongClickListener {
@@ -1044,6 +1045,10 @@ class TabsManager(
 
         @android.webkit.JavascriptInterface
         fun site(host: String): String = blocker.cosmeticSite(pageHost(), host) ?: "?"
+
+        /** Script rules for this page (JSON, see Scriptlets.kt). */
+        @android.webkit.JavascriptInterface
+        fun scriptlets(host: String): String = blocker.scriptletsFor(pageHost(), host)
 
         @android.webkit.JavascriptInterface
         fun generic(host: String, classes: String, ids: String): String = blocker.cosmeticTokens(pageHost(), host, classes, ids)

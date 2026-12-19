@@ -55,6 +55,8 @@ class BlockingManager(
     val status: StateFlow<FilterStatus> = _status
 
     private val dir = File(context.filesDir, "filters")
+    /** The project's own rules, published between app releases (signed; see RemoteRules.kt). Kept apart from the lists so clearing a damaged list never touches them. */
+    private val remoteRules = RemoteRules(File(context.filesDir, "rules"))
     private val prefs = context.getSharedPreferences("filters", Context.MODE_PRIVATE)
 
     fun start() {
@@ -71,7 +73,17 @@ class BlockingManager(
             // Refresh the lists about weekly, only on an unmetered connection.
             delay(20_000)
             if (System.currentTimeMillis() - prefs.getLong("updated", 0) > 7L * 24 * 3600 * 1000 && !isMetered() && autoUpdate && (config.ads || config.trackers)) update()
+            else if (System.currentTimeMillis() - prefs.getLong("rulesChecked", 0) > 20L * 3600 * 1000 && !isMetered() && autoUpdate && config.ads) refreshRules()
         }
+    }
+
+    /** Checks for newer published rules (a small download, at most about daily) and applies them. */
+    suspend fun refreshRules(): Boolean = withContext(Dispatchers.IO) {
+        val http = client().newBuilder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
+        val outcome = remoteRules.refresh(http)
+        // Only a reachable server counts as a check; a failed attempt is tried again at the next start.
+        if (outcome !is RemoteRules.Outcome.Rejected || outcome.reason == "older than the saved rules") prefs.edit().putLong("rulesChecked", System.currentTimeMillis()).apply()
+        if (outcome is RemoteRules.Outcome.Updated) { runCatching { load() }; true } else false
     }
 
     /** Loads the lists in the background (once). Always releases anyone waiting, even if loading fails. */
@@ -120,6 +132,8 @@ class BlockingManager(
         if (!config.ads && !config.trackers) return
         // Ad blocking goes live as soon as its lists are parsed; the (smaller) tracker lists follow.
         val a = build(AD_LISTS)
+        // The published rules go in last: they are the newest word on what to block.
+        remoteRules.cached()?.let { a.addAll(java.io.BufferedReader(java.io.StringReader(it))) }
         ads = a
         val t = build(listOf("easyprivacy.txt", "analytics.txt"))
         trackers = t
@@ -135,6 +149,8 @@ class BlockingManager(
             for (l in REMOTE_LISTS) {
                 try { fetch(http, l) } catch (e: Exception) { if (l.core) throw e } // the extra lists are best effort
             }
+            runCatching { remoteRules.refresh(http) } // best effort; load() below picks up whatever is saved
+            prefs.edit().putLong("rulesChecked", System.currentTimeMillis()).apply()
             load()
             val now = System.currentTimeMillis()
             prefs.edit().putLong("updated", now).apply()
@@ -234,15 +250,27 @@ class BlockingManager(
      */
     fun cosmeticSite(pageHost: String, frameHost: String): String? {
         if (!config.ads) return ""
+        if (Sensitive.host(pageHost) || Sensitive.host(frameHost)) return "" // never alter what a sign-in or payment page shows
         val a = ads ?: return if (System.currentTimeMillis() - failedAt < 60_000) "" else null
         if (!effectiveFor(pageHost).ads) return ""
         return adSlotCss + "\n" + a.cosmetic.forHost(frameHost.lowercase().removePrefix("www."))
     }
 
+    /**
+     * Script rules for a page in a frame served from [frameHost], as JSON (see Scriptlets.kt). Empty when ad blocking is off for the site.
+     * The built-in YouTube rules are included even before the lists have loaded.
+     */
+    fun scriptletsFor(pageHost: String, frameHost: String): String {
+        if (!config.ads || !effectiveFor(pageHost).ads || Sensitive.host(pageHost)) return "[]"
+        return (ads?.scriptlets ?: noScriptlets).forHost(frameHost.lowercase())
+    }
+
+    private val noScriptlets = ScriptletSet()
+
     /** CSS for the classes and ids a page has just added (names separated by newlines). */
     fun cosmeticTokens(pageHost: String, frameHost: String, classes: String, ids: String): String {
         val a = ads ?: return ""
-        if (!config.ads || !effectiveFor(pageHost).ads) return ""
+        if (!config.ads || !effectiveFor(pageHost).ads || Sensitive.host(pageHost) || Sensitive.host(frameHost)) return ""
         return a.cosmetic.forTokens(
             frameHost.lowercase().removePrefix("www."),
             classes.split('\n').filter { it.isNotEmpty() }, ids.split('\n').filter { it.isNotEmpty() },
@@ -281,6 +309,56 @@ class BlockingManager(
     private class RemoteList(val name: String, val url: String, val core: Boolean, val minRules: Int)
 
     companion object {
+        /**
+         * Runs the script rules (Scriptlets.kt) on a page before the page's own scripts. Each rule is one of a few fixed actions:
+         * pin a variable to a value, or remove named fields from data the page reads (from JSON.parse, fetch or XHR). On YouTube this takes
+         * the ad slots out of the video data so the player never plans an ad, and takes ads out of feeds. It does nothing on a page
+         * that has no rules, and it never touches the page's request: only data the page has already received.
+         */
+        val scriptletScript = """(function(){
+if(window.__ziriSl)return;var B=window.ZiriCos;if(!B||!B.scriptlets)return;var host=location.hostname;if(!host)return;
+var rules;try{rules=JSON.parse(B.scriptlets(host))}catch(e){return}
+if(!rules||!rules.length)return;
+var C=window.__ziriSl={pruned:0,stripped:0,rules:rules.length};
+var oParse=JSON.parse;
+function toMatch(s){if(!s)return function(){return true};if(s.length>2&&s[0]==='/'&&s[s.length-1]==='/'){try{var r=new RegExp(s.slice(1,-1));return function(u){return r.test(u)}}catch(e){}}return function(u){return u.indexOf(s)>=0}}
+function val(v){switch(v){case 'undefined':return undefined;case 'false':return false;case 'true':return true;case 'null':return null;case '':return '';case 'noopFunc':return function(){};case 'trueFunc':return function(){return true};case 'falseFunc':return function(){return false};}
+var n=Number(v);return isNaN(n)?v:n}
+function trap(o,p,i,v){var k=p[i];if(i===p.length-1){try{Object.defineProperty(o,k,{get:function(){return v},set:function(){},configurable:true,enumerable:true})}catch(e){}return}
+var d=Object.getOwnPropertyDescriptor(o,k),sub=function(n){trap(n,p,i+1,v)};
+if(d&&d.set&&d.set.__zl){d.set.__zl.push(sub);var c0=d.get();if(c0&&typeof c0==='object')sub(c0);return}
+var cur=o[k],subs=[sub];if(cur&&typeof cur==='object')sub(cur);
+var st=function(n){cur=n;if(n&&typeof n==='object')for(var j=0;j<subs.length;j++)subs[j](n)};st.__zl=subs;
+try{Object.defineProperty(o,k,{get:function(){return cur},set:st,configurable:true,enumerable:true})}catch(e){}}
+function prune(o,p,i){if(o==null||typeof o!=='object')return false;var k=p[i],last=i===p.length-1,ch=false;
+if(k==='[-]'||k==='[]'||k==='*'){var ks=Array.isArray(o)?o.map(function(_,j){return j}):Object.keys(o);for(var j=0;j<ks.length;j++){if(last){delete o[ks[j]];ch=true}else if(prune(o[ks[j]],p,i+1))ch=true}return ch}
+if(last){if(Object.prototype.hasOwnProperty.call(o,k)){delete o[k];return true}return false}
+return prune(o[k],p,i+1)}
+function pruner(spec){var ps=spec.split(/\s+/).filter(function(x){return x&&x!=='important'}).map(function(x){return x.split('.')});
+return function(o){var ch=false;for(var i=0;i<ps.length;i++)if(prune(o,ps[i],0))ch=true;if(ch)C.pruned++;return ch}}
+var AD={adSlotRenderer:1,promotedSparklesWebRenderer:1,promotedSparklesTextSearchRenderer:1,promotedVideoRenderer:1,compactPromotedVideoRenderer:1,searchPyvRenderer:1,inFeedAdLayoutRenderer:1,displayAdRenderer:1,videoMastheadAdV3Renderer:1};
+function hasAd(o,d){if(o==null||typeof o!=='object'||Array.isArray(o))return false;for(var k in o){if(AD[k])return true;if(d<3&&hasAd(o[k],d+1))return true}return false}
+function strip(o){var ch=false;if(Array.isArray(o)){for(var i=o.length-1;i>=0;i--){if(hasAd(o[i],0)){o.splice(i,1);ch=true}else if(strip(o[i]))ch=true}}else if(o&&typeof o==='object'){for(var k in o)if(strip(o[k]))ch=true}return ch}
+var parseH=[],netH=[];
+function hookParse(f){if(!parseH.length){JSON.parse=function(){var r=oParse.apply(this,arguments);try{if(r&&typeof r==='object')for(var i=0;i<parseH.length;i++)parseH[i](r)}catch(e){}return r};try{JSON.parse.toString=function(){return 'function parse() { [native code] }'}}catch(e){}}parseH.push(f)}
+function netApply(url,o){var ch=false;for(var i=0;i<netH.length;i++)if(netH[i].m(url)&&netH[i].f(o))ch=true;return ch}
+function netAny(u){for(var i=0;i<netH.length;i++)if(netH[i].m(u))return true;return false}
+function hookNet(m,f){if(!netH.length){
+var of=window.fetch;if(of)window.fetch=function(a){var u=typeof a==='string'?a:(a&&a.url)||String(a);var p=of.apply(this,arguments);if(!netAny(u))return p;
+return p.then(function(r){try{return r.clone().text().then(function(t){var o;try{o=oParse(t)}catch(e){return r}if(!o||typeof o!=='object'||!netApply(u,o))return r;return new Response(JSON.stringify(o),{status:r.status,statusText:r.statusText,headers:r.headers})},function(){return r})}catch(e){return r}})};
+var X=XMLHttpRequest.prototype,oo=X.open;X.open=function(m2,u){try{this.__zu=String(u)}catch(e){}return oo.apply(this,arguments)};
+['responseText','response'].forEach(function(n){var d=Object.getOwnPropertyDescriptor(X,n);if(!d||!d.get)return;Object.defineProperty(X,n,{configurable:true,enumerable:d.enumerable,get:function(){var v=d.get.call(this);if(this.readyState!==4||typeof v!=='string'||!this.__zu||!netAny(this.__zu))return v;
+var key='__zc'+n;if(this[key]&&this[key][0]===v)return this[key][1];var out=v;try{var o=oParse(v);if(o&&typeof o==='object'&&netApply(this.__zu,o))out=JSON.stringify(o)}catch(e){}this[key]=[v,out];return out}})})}
+netH.push({m:m,f:f})}
+function optUrl(a){for(var i=0;i<a.length-1;i++)if(a[i]==='propsToMatch'){var s=a[i+1]||'';if(s.indexOf('url:')===0)return s.slice(4)}return ''}
+for(var r=0;r<rules.length;r++){var a=rules[r];try{switch(a[0]){
+case 'set':trap(window,(a[1]||'').split('.'),0,val(a[2]));break;
+case 'json-prune':hookParse(pruner(a[1]||''));break;
+case 'json-prune-fetch':hookNet(toMatch(optUrl(a)),pruner(a[1]||''));break;
+case 'ziri-strip-ads':(function(){var f=function(o){var ch=strip(o);if(ch)C.stripped++;return ch};hookNet(toMatch(a[1]),f);hookParse(function(o){if(o.contents||o.onResponseReceivedCommands||o.continuationContents)f(o)});
+var d=window.ytInitialData;var cur=d;if(cur&&typeof cur==='object')f(cur);try{Object.defineProperty(window,'ytInitialData',{get:function(){return cur},set:function(n){cur=n;try{if(n&&typeof n==='object')f(n)}catch(e){}},configurable:true,enumerable:true})}catch(e){}})();break}}catch(e){}}
+})();"""
+
         /**
          * Wraps window.open in every page and frame. A window to another site is only let through after a tap on a real control or to a
          * sign-in/share site. A tapped link only counts when the window is that link's own address (ad scripts hook real links and open

@@ -248,11 +248,13 @@ class FilterSet {
     private val popupAllow = Bucket()
     /** Element-hiding rules (`##.ad-box`) found in the same lists. */
     val cosmetic = CosmeticSet()
+    /** Script rules (`##+js(...)`) found in the same lists. */
+    val scriptlets = ScriptletSet()
     val blockCount get() = block.size
     val allowCount get() = allow.size + siteAllow.size
 
     fun add(line: String) {
-        if (line.isNotEmpty() && line.indexOf('#') >= 0 && cosmetic.add(line)) return
+        if (line.isNotEmpty() && line.indexOf('#') >= 0 && (scriptlets.add(line) || cosmetic.add(line))) return
         when (val p = FilterParser.parse(line) ?: return) {
             is Parsed.Block -> block.add(p.rule)
             is Parsed.Allow -> allow.add(p.rule)

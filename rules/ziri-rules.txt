@@ -1,0 +1,8 @@
+! Title: Ziri remote rules
+! Version: 1
+!
+! Rules the browser downloads (at most daily) on top of the filter lists built into the app.
+! Same syntax as the other lists: network rules (||ads.example^), element hiding (example.com##.ad),
+! and script rules (youtube.com##+js(json-prune, adPlacements)).
+! The app only accepts this file together with rules/ziri-rules.txt.sig, signed with a key that is not in this repository.
+! Edit this file, then run tools/sign-rules.sh (it raises the version and re-signs), then commit both files.
