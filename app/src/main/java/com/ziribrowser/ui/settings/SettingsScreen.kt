@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
@@ -175,9 +176,9 @@ fun SettingsScreen(container: AppContainer, onNavigate: (String) -> Unit) {
                     }
                 }
                 RowDivider()
-                ToggleRow(stringResource(R.string.pure_black), stringResource(R.string.pure_black_desc), amoled) { scope.launch { s.setAmoled(it) } }
+                ToggleRow(stringResource(R.string.pure_black), stringResource(R.string.pure_black_desc), amoled, androidx.compose.material.icons.Icons.Rounded.DarkMode) { scope.launch { s.setAmoled(it) } }
                 RowDivider()
-                ToggleRow(stringResource(R.string.dark_web_pages), stringResource(R.string.dark_web_pages_desc), darkWeb) { scope.launch { s.setDarkWeb(it) } }
+                ToggleRow(stringResource(R.string.dark_web_pages), stringResource(R.string.dark_web_pages_desc), darkWeb, Icons.Rounded.Language) { scope.launch { s.setDarkWeb(it) } }
             }
 
             // ---- categories -----------------------------------------------------------------------------

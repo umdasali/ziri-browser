@@ -31,6 +31,17 @@ object HlsDownloader {
         return HlsParser.parseMedia(text, playlistUrl)
     }
 
+    /** What the stream at [url] offers: its qualities (if it is a master playlist) and its length, which also proves it can be saved. */
+    suspend fun inspect(client: OkHttpClient, url: String, headers: Headers): StreamInfo {
+        val text = fetchText(client, url, headers)
+        if (!HlsParser.isMaster(text)) return StreamInfo(emptyList(), HlsParser.parseMedia(text, url).totalSeconds)
+        val variants = HlsParser.variants(text, url)
+        val first = variants.firstOrNull() ?: throw HlsException("This video has no playable streams.")
+        // Every quality is the same length, so reading one playlist is enough.
+        val media = fetchText(client, first.url, headersFor(first.url, headers, url))
+        return StreamInfo(variants, HlsParser.parseMedia(media, first.url).totalSeconds)
+    }
+
     private suspend fun fetchText(client: OkHttpClient, url: String, headers: Headers): String =
         client.newCall(Request.Builder().url(url).headers(headers).build()).await().use { resp ->
             if (!resp.isSuccessful) throw HlsException("The video's playlist couldn't be loaded (HTTP ${resp.code}).")

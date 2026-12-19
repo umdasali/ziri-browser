@@ -78,8 +78,9 @@ private fun buildScheme(accent: Color, dark: Boolean, amoled: Boolean = false): 
         )
     } else {
         // AMOLED: true black behind everything; cards still lift off it through their accent tint.
-        val base = if (amoled) Black else Color(0xFF0F1115)
-        val bg = if (amoled) Black else lerp(base, accent, 0.035f)
+        val base = if (amoled) Black else Color(0xFF121212)
+        val bg = if (amoled) Black else lerp(base, accent, 0.01f)
+        val card = Color(0xFF1C1C1E) // neutral charcoal cards, like the reference designs
         darkColorScheme(
             primary = accent,
             onPrimary = onColor(accent),
@@ -98,10 +99,10 @@ private fun buildScheme(accent: Color, dark: Boolean, amoled: Boolean = false): 
             onSurfaceVariant = Color(0xFFA7ADBA),
             surfaceTint = accent,
             surfaceContainerLowest = lerp(base, Black, 0.4f),
-            surfaceContainerLow = lerp(base, accent, 0.05f),
-            surfaceContainer = lerp(base, accent, 0.075f),
-            surfaceContainerHigh = lerp(base, accent, 0.10f),
-            surfaceContainerHighest = lerp(base, accent, 0.13f),
+            surfaceContainerLow = lerp(card, accent, 0.01f),
+            surfaceContainer = lerp(card, accent, 0.02f),
+            surfaceContainerHigh = lerp(Color(0xFF242426), accent, 0.02f),
+            surfaceContainerHighest = lerp(Color(0xFF2C2C2F), accent, 0.03f),
             outline = Color(0xFF6B7280),
             outlineVariant = lerp(Color(0xFF2A2E37), accent, 0.15f),
             error = Color(0xFFF87171),

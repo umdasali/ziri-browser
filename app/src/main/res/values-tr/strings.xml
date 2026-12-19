@@ -698,4 +698,7 @@
     <string name="tor_bridges_invalid">Bazı satırlar geçerli köprü değil. IP:port biçimini kullanın, istenirse ardından parmak izi ekleyin.</string>
     <string name="popup_blocked">Açılır pencere engellendi</string>
     <string name="ziri_privacy_policy_title">Ziri Browser Gizlilik Politikası</string>
+    <string name="quality_best">En iyi</string>
+    <string name="quality_smallest">En küçük</string>
+    <string name="episode_label">Bölüm %1$s</string>
 </resources>

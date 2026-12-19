@@ -698,4 +698,7 @@
     <string name="tor_bridges_invalid">काही ओळी वैध ब्रिज नाहीत. IP:port स्वरूप वापरा, हवे तर त्यानंतर फिंगरप्रिंट.</string>
     <string name="popup_blocked">पॉप-अप ब्लॉक केले</string>
     <string name="ziri_privacy_policy_title">Ziri ब्राउझरचे गोपनीयता धोरण</string>
+    <string name="quality_best">सर्वोत्तम</string>
+    <string name="quality_smallest">सर्वात लहान</string>
+    <string name="episode_label">भाग %1$s</string>
 </resources>

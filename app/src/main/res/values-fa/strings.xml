@@ -698,4 +698,7 @@
     <string name="tor_bridges_invalid">برخی خطوط پل معتبر نیستند. از قالب IP:port و در صورت تمایل اثر انگشت بعد از آن استفاده کنید.</string>
     <string name="popup_blocked">پنجره بازشو مسدود شد</string>
     <string name="ziri_privacy_policy_title">سیاست حریم خصوصی مرورگر Ziri</string>
+    <string name="quality_best">بهترین</string>
+    <string name="quality_smallest">کوچک‌ترین</string>
+    <string name="episode_label">قسمت %1$s</string>
 </resources>

@@ -695,4 +695,7 @@
     <string name="tor_bridges_invalid">有些行不是有效的网桥。请使用 IP:端口 的格式，可在后面加指纹。</string>
     <string name="popup_blocked">已拦截弹出窗口</string>
     <string name="ziri_privacy_policy_title">Ziri 浏览器隐私政策</string>
+    <string name="quality_best">最佳</string>
+    <string name="quality_smallest">最小</string>
+    <string name="episode_label">第%1$s集</string>
 </resources>

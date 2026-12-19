@@ -20,8 +20,39 @@ data class HlsPlan(val segments: List<HlsSegment>, val initUrl: String?, val ini
     val totalSeconds: Double get() = segments.sumOf { it.duration }
 }
 
+/** One quality of a stream: its own playlist, how big the picture is and how much data it needs per second. [height] is 0 when the playlist doesn't say. */
+data class HlsVariant(val url: String, val bandwidth: Long, val width: Int, val height: Int) {
+    /** "1080p", or the bit rate ("2.5 Mbps") when the playlist gives no picture size. */
+    val label: String get() = when {
+        height > 0 -> "${height}p"
+        bandwidth > 0 -> String.format(java.util.Locale.US, "%.1f Mbps", bandwidth / 1_000_000.0)
+        else -> ""
+    }
+    /** About how many bytes this quality takes for [seconds] of video (bit rate x length; real files vary a little). */
+    fun estimatedBytes(seconds: Double): Long = if (bandwidth > 0 && seconds > 0) (bandwidth / 8.0 * seconds).toLong() else -1L
+}
+
+/** What a stream offers: its qualities (empty when the playlist is a single quality) and how long it is. */
+data class StreamInfo(val variants: List<HlsVariant>, val seconds: Double)
+
 /** Reads HLS playlists. Pure text handling, so it can be unit-tested without a network. */
 object HlsParser {
+    /** The qualities listed in a master playlist, best first. Repeats of one address are dropped. */
+    fun variants(text: String, baseUrl: String): List<HlsVariant> {
+        val lines = text.lines().map { it.trim() }
+        val out = LinkedHashMap<String, HlsVariant>()
+        for (i in lines.indices) {
+            if (!lines[i].startsWith("#EXT-X-STREAM-INF")) continue
+            val a = attributes(lines[i].substringAfter(':'))
+            val uri = lines.drop(i + 1).firstOrNull { it.isNotEmpty() && !it.startsWith("#") } ?: continue
+            val bw = (a["AVERAGE-BANDWIDTH"] ?: a["BANDWIDTH"])?.toLongOrNull() ?: 0L
+            val res = a["RESOLUTION"]?.split('x', 'X')
+            val url = resolve(baseUrl, uri)
+            if (url !in out) out[url] = HlsVariant(url, bw, res?.getOrNull(0)?.trim()?.toIntOrNull() ?: 0, res?.getOrNull(1)?.trim()?.toIntOrNull() ?: 0)
+        }
+        return out.values.sortedWith(compareByDescending<HlsVariant> { it.height }.thenByDescending { it.bandwidth })
+    }
+
     fun isMaster(text: String) = text.lineSequence().any { it.startsWith("#EXT-X-STREAM-INF") }
 
     /** In a master playlist, the URL of the highest-bandwidth stream. */

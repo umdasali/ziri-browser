@@ -695,4 +695,7 @@
     <string name="tor_bridges_invalid">올바르지 않은 브리지 줄이 있습니다. IP:포트 형식을 사용하고 필요하면 지문을 뒤에 붙이세요.</string>
     <string name="popup_blocked">팝업을 차단했습니다</string>
     <string name="ziri_privacy_policy_title">Ziri 브라우저 개인정보처리방침</string>
+    <string name="quality_best">최고 화질</string>
+    <string name="quality_smallest">최소 용량</string>
+    <string name="episode_label">%1$s화</string>
 </resources>

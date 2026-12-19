@@ -704,4 +704,7 @@
     <string name="tor_bridges_invalid">Некоторые строки не являются допустимыми мостами. Используйте формат IP:порт, при желании с отпечатком.</string>
     <string name="popup_blocked">Всплывающее окно заблокировано</string>
     <string name="ziri_privacy_policy_title">Политика конфиденциальности Ziri Browser</string>
+    <string name="quality_best">Лучшее</string>
+    <string name="quality_smallest">Наименьший</string>
+    <string name="episode_label">Серия %1$s</string>
 </resources>

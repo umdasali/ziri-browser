@@ -695,4 +695,7 @@
     <string name="tor_bridges_invalid">Beberapa baris bukan bridge yang valid. Gunakan format IP:port, boleh diikuti sidik jari.</string>
     <string name="popup_blocked">Pop-up diblokir</string>
     <string name="ziri_privacy_policy_title">Kebijakan Privasi Ziri Browser</string>
+    <string name="quality_best">Terbaik</string>
+    <string name="quality_smallest">Terkecil</string>
+    <string name="episode_label">Episode %1$s</string>
 </resources>

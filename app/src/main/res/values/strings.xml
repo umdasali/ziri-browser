@@ -699,4 +699,7 @@
     <string name="tor_bridges_invalid">Some lines aren\'t valid bridges. Use the form IP:port, optionally followed by a fingerprint.</string>
     <string name="popup_blocked">Pop-up blocked</string>
     <string name="ziri_privacy_policy_title">Ziri Browser\'s Privacy Policy</string>
+    <string name="quality_best">Best</string>
+    <string name="quality_smallest">Smallest</string>
+    <string name="episode_label">Episode %1$s</string>
 </resources>

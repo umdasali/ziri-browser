@@ -698,4 +698,7 @@
     <string name="tor_bridges_invalid">کچھ لائنیں درست برج نہیں ہیں۔ IP:port شکل استعمال کریں، چاہیں تو آخر میں فنگر پرنٹ۔</string>
     <string name="popup_blocked">پاپ اپ بلاک کر دیا گیا</string>
     <string name="ziri_privacy_policy_title">Ziri براؤزر کی رازداری کی پالیسی</string>
+    <string name="quality_best">بہترین</string>
+    <string name="quality_smallest">سب سے چھوٹا</string>
+    <string name="episode_label">قسط %1$s</string>
 </resources>

@@ -701,4 +701,7 @@
     <string name="tor_bridges_invalid">Certaines lignes ne sont pas des ponts valides. Utilisez le format IP:port, éventuellement suivi d\'une empreinte.</string>
     <string name="popup_blocked">Fenêtre contextuelle bloquée</string>
     <string name="ziri_privacy_policy_title">Politique de confidentialité de Ziri Browser</string>
+    <string name="quality_best">Meilleure</string>
+    <string name="quality_smallest">Plus petit</string>
+    <string name="episode_label">Épisode %1$s</string>
 </resources>

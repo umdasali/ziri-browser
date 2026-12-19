@@ -695,4 +695,7 @@
     <string name="tor_bridges_invalid">Một số dòng không phải cầu nối hợp lệ. Dùng dạng IP:cổng, có thể kèm dấu vân tay.</string>
     <string name="popup_blocked">Đã chặn cửa sổ bật lên</string>
     <string name="ziri_privacy_policy_title">Chính sách quyền riêng tư của Ziri Browser</string>
+    <string name="quality_best">Tốt nhất</string>
+    <string name="quality_smallest">Nhỏ nhất</string>
+    <string name="episode_label">Tập %1$s</string>
 </resources>

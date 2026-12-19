@@ -711,4 +711,7 @@
     <string name="tor_bridges_invalid">بعض الأسطر ليست جسورًا صالحة. استخدم الصيغة IP:port متبوعة اختياريًا ببصمة.</string>
     <string name="popup_blocked">تم حظر نافذة منبثقة</string>
     <string name="ziri_privacy_policy_title">سياسة خصوصية متصفح Ziri</string>
+    <string name="quality_best">الأفضل</string>
+    <string name="quality_smallest">الأصغر حجمًا</string>
+    <string name="episode_label">الحلقة %1$s</string>
 </resources>

@@ -74,7 +74,8 @@ fun SettingRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) IconBadge(icon, Modifier.padding(end = 14.dp))
-        Column(Modifier.weight(1f)) {
+        // Breathing room between the words and a switch or chevron on the right.
+        Column(Modifier.weight(1f).padding(end = if (trailing != null || onClick != null) 16.dp else 0.dp)) {
             Text(title, fontWeight = FontWeight.Medium)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

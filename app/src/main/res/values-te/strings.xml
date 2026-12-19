@@ -698,4 +698,7 @@
     <string name="tor_bridges_invalid">కొన్ని లైన్‌లు చెల్లుబాటు అయ్యే బ్రిడ్జ్‌లు కావు. IP:port రూపాన్ని ఉపయోగించండి, కావాలంటే ఫింగర్‌ప్రింట్ జోడించండి.</string>
     <string name="popup_blocked">పాప్-అప్ బ్లాక్ చేయబడింది</string>
     <string name="ziri_privacy_policy_title">Ziri బ్రౌజర్ గోప్యతా విధానం</string>
+    <string name="quality_best">ఉత్తమం</string>
+    <string name="quality_smallest">అతి చిన్నది</string>
+    <string name="episode_label">ఎపిసోడ్ %1$s</string>
 </resources>

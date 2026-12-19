@@ -68,7 +68,8 @@ fun GlassBackground(
     )
     Box(modifier.fillMaxSize().background(scheme.background)) {
         // The default look: a few soft blobs of the accent colour. They fade out when a wallpaper fades in.
-        Box(
+        // Dark theme is plain and solid: no tinted glow blobs.
+        if (light) Box(
             Modifier.fillMaxSize().graphicsLayer { alpha = 1f - show }.drawBehind {
                 fun blob(color: Color, cx: Float, cy: Float, radius: Float) = drawCircle(
                     brush = Brush.radialGradient(listOf(color, Color.Transparent), center = Offset(size.width * cx, size.height * cy), radius = size.width * radius),
@@ -135,6 +136,24 @@ fun GlassSurface(
 ) {
     val scheme = MaterialTheme.colorScheme
     val light = isLightScheme()
+    if (!light) {
+        // Dark theme: a flat solid card with a thin outline, no frosted glass, glow or blur.
+        val wall = LocalWallpaperShowing.current
+        val card = if (strong) scheme.surfaceContainerHigh else scheme.surfaceContainer
+        val line = if (highlight) scheme.primary else Color.Transparent
+        Box(
+            modifier
+                .clip(shape)
+                .background(card.copy(alpha = if (wall) 0.94f else 1f))
+                .then(if (tint.isSpecified) Modifier.background(tint) else Modifier)
+                .then(if (highlight) Modifier.border(2.dp, line, shape) else Modifier)
+                .then(
+                    if (onLongClick != null) Modifier.combinedClickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick ?: {}, onLongClick = onLongClick)
+                    else if (onClick != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick) else Modifier,
+                ),
+        ) { CompositionLocalProvider(LocalContentColor provides scheme.onSurface) { content() } }
+        return
+    }
     val background = scheme.background
     val blurStyle = remember(background) {
         HazeBlurStyle {

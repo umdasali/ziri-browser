@@ -33,7 +33,11 @@ class RemoteRulesTest {
         val sig = sign(data)
         assertTrue(RulesSignature.verify(data, sig, pub))
         assertFalse(RulesSignature.verify((rules(1) + "x").toByteArray(), sig, pub)) // content changed
-        assertFalse(RulesSignature.verify(data, sign(data).replaceFirst(sig[10], if (sig[10] == 'A') 'B' else 'A'), pub)) // signature changed
+        // (signing is randomised, so the damaged signature must be made from this very one, not from a new signature of the same data)
+        for (i in listOf(4, 10, 20, 40, 60)) {
+            val damaged = sig.substring(0, i) + (if (sig[i] == 'A') 'B' else 'A') + sig.substring(i + 1)
+            assertFalse("signature changed at $i", RulesSignature.verify(data, damaged, pub))
+        }
         val other = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
         assertFalse(RulesSignature.verify(data, sign(data, other.private), pub)) // signed by someone else
     }

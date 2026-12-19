@@ -698,4 +698,7 @@
     <string name="tor_bridges_invalid">சில வரிகள் சரியான பிரிட்ஜ்கள் அல்ல. IP:port வடிவைப் பயன்படுத்தவும், விருப்பமெனில் கைரேகை சேர்க்கலாம்.</string>
     <string name="popup_blocked">பாப்-அப் தடுக்கப்பட்டது</string>
     <string name="ziri_privacy_policy_title">Ziri உலாவியின் தனியுரிமைக் கொள்கை</string>
+    <string name="quality_best">சிறந்தது</string>
+    <string name="quality_smallest">மிகச் சிறியது</string>
+    <string name="episode_label">அத்தியாயம் %1$s</string>
 </resources>

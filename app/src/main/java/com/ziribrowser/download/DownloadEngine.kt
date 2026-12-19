@@ -812,6 +812,11 @@ class DownloadEngine(
         runCatching { HlsDownloader.prepare(client, url, requestHeaders(cookie, userAgent, referer, origin = true)) }
     }
 
+    /** The qualities and length of the stream at [url], for the quality picker. */
+    suspend fun inspectStream(url: String, cookie: String, userAgent: String, referer: String): Result<StreamInfo> = withContext(Dispatchers.IO) {
+        runCatching { HlsDownloader.inspect(client, url, requestHeaders(cookie, userAgent, referer, origin = true)) }
+    }
+
     /** Current state of a download for the media player, which reads a file while it is still being written. */
     fun liveSnapshot(id: Long): LiveProgress? = _live.value[id]
     suspend fun entity(id: Long): DownloadEntity? = dao.get(id)

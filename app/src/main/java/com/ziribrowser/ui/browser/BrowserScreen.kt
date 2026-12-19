@@ -347,6 +347,22 @@ fun BrowserScreen(container: AppContainer, onClose: () -> Unit, onNavigate: (Str
                     CertificateWarning(problem, onBack = { tabsMgr.sslBack(tab.id) }, onProceed = { tabsMgr.sslProceed(tab.id) })
                 }
             }
+            // A failed load: an opaque page of our own, so the system's "Web page not available" never shows through.
+            if (tab.sslProblem == null) tab.error?.let { msg ->
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                        Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        if (tab.url.isNotEmpty()) Text(
+                            tab.url, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                            maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                            androidx.compose.material3.Button({ tabsMgr.reloadOrStop(tab.id) }) { Text(stringResource(R.string.reload)) }
+                            if (tab.canGoBack) androidx.compose.material3.OutlinedButton({ tabsMgr.goBack(tab.id) }) { Text(stringResource(R.string.back)) }
+                        }
+                    }
+                }
+            }
             if (focused && !findOpen && text != tab.url) {
                 SuggestionsPanel(
                     suggestions, onPick = { tfv = androidx.compose.ui.text.input.TextFieldValue(it.url); go(it.url) },
@@ -425,12 +441,6 @@ DownloadStrip(container) { onNavigate("downloads") }
         tab.notice?.let { note ->
             Text(note, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp))
-        }
-        tab.error?.let { msg ->
-            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(msg, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                TextButton({ tabsMgr.reloadOrStop(tab.id) }) { Text(stringResource(R.string.reload)) }
-            }
         }
 
 

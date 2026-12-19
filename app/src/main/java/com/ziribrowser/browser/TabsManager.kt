@@ -108,6 +108,8 @@ data class DetectedMedia(
     val url: String, val kind: MediaKind, val ext: String,
     /** The Referer and User-Agent the page's own player used to ask for this file. Many hosts answer 403 unless the same ones come back. */
     val referer: String = "", val userAgent: String = "",
+    /** When it was found (SystemClock.elapsedRealtime), so videos from an earlier episode of a page that never reloads can be told apart. */
+    val foundAt: Long = 0,
 )
 
 /** A long-pressed link or image. */
@@ -285,6 +287,9 @@ class TabsManager(
 
     private fun guessType(r: WebResourceRequest): Int = RequestType.guess(r.url.path.orEmpty(), r.requestHeaders["Accept"].orEmpty())
 
+    /** The address each tab was last on (without reloading), to notice a change of page that never fires a page load. */
+    private val lastNavUrl = java.util.concurrent.ConcurrentHashMap<String, String>()
+
     private fun sniff(id: String, url: String, requestHeaders: Map<String, String> = emptyMap()) {
         if (!UrlUtils.isHttp(url)) return
         val host = UrlUtils.rawHost(url).lowercase()
@@ -298,7 +303,7 @@ class TabsManager(
     private fun addMedia(id: String, m: DetectedMedia) {
         _media.update { map ->
             val list = map[id].orEmpty()
-            if (list.any { it.url == m.url } || list.size >= 25) map else map + (id to list + m)
+            if (list.any { it.url == m.url } || list.size >= 25) map else map + (id to list + m.copy(foundAt = android.os.SystemClock.elapsedRealtime()))
         }
     }
 
@@ -591,7 +596,7 @@ class TabsManager(
         shieldScripts.remove(id)
         cancelSsl(id)
         upgrades.remove(id)
-        _media.update { it - id }
+        _media.update { it - id }; lastNavUrl.remove(id)
         _thumbs.update { it - id }
     }
 
@@ -1238,6 +1243,15 @@ class TabsManager(
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+            // A site that changes episode without reloading changes the address only: the videos of the earlier episode must go.
+            val before = lastNavUrl.put(id, url)
+            if (!isReload && before != null && !MediaScope.samePage(before, url)) {
+                val now = android.os.SystemClock.elapsedRealtime()
+                _media.update { m ->
+                    val kept = m[id]?.let { MediaScope.afterNavigation(it, now) } ?: return@update m
+                    if (kept.isEmpty()) m - id else m + (id to kept)
+                }
+            }
             update(id) { it.copy(url = shown(url), canGoBack = view.canGoBack(), canGoForward = view.canGoForward()) }
         }
 
