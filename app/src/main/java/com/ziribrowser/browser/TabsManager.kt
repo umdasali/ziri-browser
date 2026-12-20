@@ -802,9 +802,13 @@ class TabsManager(
 
     // ---- WebView lifecycle -----------------------------------------------------------------
 
+    /** The Activity last shown, so a WebView created while it is up starts life with an Activity context (needed for the keyboard's saved-login suggestions). */
+    private var hostActivity: java.lang.ref.WeakReference<Context>? = null
+
     /** Returns the tab's WebView, creating it on first use. [activity] becomes its context while attached. */
     fun attach(id: String, activity: Context): WebView? {
         val state = tab(id) ?: return null
+        hostActivity = java.lang.ref.WeakReference(activity)
         val wv = webViews[id] ?: createWebView(state, null)
         (wv.context as? MutableContextWrapper)?.baseContext = webContext(activity)
         (wv.parent as? android.view.ViewGroup)?.removeView(wv)
@@ -842,7 +846,7 @@ class TabsManager(
     fun fillLogin(tabId: String, loginId: Long) { webViews[tabId]?.let { passwords.fill(tabId, it, loginId) } }
 
     private fun createWebView(state: TabState, preset: WebView?): WebView {
-        val wv = preset ?: WebView(MutableContextWrapper(webContext(appContext)))
+        val wv = preset ?: WebView(MutableContextWrapper(webContext(hostActivity?.get() ?: appContext)))
         val isolated = if (state.isPrivate) PrivateProfile.apply(wv, tor = state.isTor) else false
         update(state.id) { it.copy(isolated = isolated, notice = if (state.isPrivate && !isolated) ziriString(R.string.not_isolated_notice) else it.notice) }
 

@@ -23,6 +23,22 @@ object PageScript {
   function pwFields() {
     return Array.prototype.slice.call(document.querySelectorAll('input[type=password]')).filter(visible);
   }
+  function identFields() {
+    return Array.prototype.slice.call(document.querySelectorAll('input')).filter(function (el) {
+      var t = (el.type || 'text').toLowerCase();
+      if (el.disabled || el.readOnly || !visible(el)) return false;
+      if (t === 'email') return true;
+      if (t !== 'text' && t !== 'tel') return false;
+      var ac = (el.getAttribute('autocomplete') || '').toLowerCase();
+      if (ac.indexOf('username') >= 0 || ac.indexOf('email') >= 0) return true;
+      return /user|e-?mail|login|ident/i.test((el.name || '') + ' ' + (el.id || ''));
+    });
+  }
+  var lastUser = '';
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (el && el.tagName === 'INPUT' && el.type !== 'password' && el.value && identFields().indexOf(el) >= 0) lastUser = el.value;
+  }, true);
   function userFieldFor(pw) {
     var scope = pw.form || document;
     var inputs = Array.prototype.slice.call(scope.querySelectorAll('input'));
@@ -33,14 +49,18 @@ object PageScript {
     return null;
   }
   var timer = 0;
-  function report() { var n = pwFields().length; if (n) post({ t: 'form', n: n }); }
+  function report() {
+    var n = pwFields().length;
+    if (n) post({ t: 'form', n: n });
+    else if (identFields().length) post({ t: 'form', n: 0, ident: true });
+  }
   function schedule() { clearTimeout(timer); timer = setTimeout(report, 400); }
   function capture() {
     var filled = pwFields().filter(function (p) { return p.value; });
     if (!filled.length) return;
     var pw = filled[0];
     var u = userFieldFor(pw);
-    post({ t: 'submit', user: u ? u.value : '', pass: pw.value, change: filled.length > 1 });
+    post({ t: 'submit', user: u ? u.value : lastUser, pass: pw.value, change: filled.length > 1 });
   }
   document.addEventListener('submit', capture, true);
   document.addEventListener('click', function (e) {
@@ -54,6 +74,7 @@ object PageScript {
   new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
   function setValue(el, v) {
     var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    try { el.focus(); } catch (e) {}
     setter.call(el, v);
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -62,7 +83,12 @@ object PageScript {
     enumerable: false, configurable: false, writable: false,
     value: function (user, pass) {
       var pws = pwFields();
-      if (!pws.length) return false;
+      if (!pws.length) {
+        var ids = identFields();
+        if (!ids.length || !user) return false;
+        setValue(ids[0], user);
+        return true;
+      }
       var u = userFieldFor(pws[0]);
       if (u && user) setValue(u, user);
       setValue(pws[0], pass);

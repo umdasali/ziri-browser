@@ -90,7 +90,8 @@ class PasswordBridge(
         val json = runCatching { JSONObject(message.data ?: return) }.getOrNull() ?: return
         when (json.optString("t")) {
             "form" -> {
-                formSeenAt[tabId] = System.currentTimeMillis()
+                // A username-only step (e.g. Google's email page) is not "the sign-in form is back".
+                if (!json.optBoolean("ident")) formSeenAt[tabId] = System.currentTimeMillis()
                 scope.launch {
                     val found = store.forOrigin(origin)
                     val offer = FillOffer(tabId, origin, found.map { FillOption(it.id, it.username) })
