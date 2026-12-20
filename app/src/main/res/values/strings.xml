@@ -702,4 +702,6 @@
     <string name="quality_best">Best</string>
     <string name="quality_smallest">Smallest</string>
     <string name="episode_label">Episode %1$s</string>
+    <string name="converting_to_mp4">Converting to MP4… this can take a minute</string>
+    <string name="converting_short">Converting…</string>
 </resources>

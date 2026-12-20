@@ -701,4 +701,6 @@
     <string name="quality_best">सर्वश्रेष्ठ</string>
     <string name="quality_smallest">सबसे छोटा</string>
     <string name="episode_label">एपिसोड %1$s</string>
+    <string name="converting_to_mp4">MP4 में बदला जा रहा है… इसमें एक मिनट लग सकता है</string>
+    <string name="converting_short">बदला जा रहा है…</string>
 </resources>

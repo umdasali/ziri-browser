@@ -707,4 +707,6 @@
     <string name="quality_best">Лучшее</string>
     <string name="quality_smallest">Наименьший</string>
     <string name="episode_label">Серия %1$s</string>
+    <string name="converting_to_mp4">Преобразование в MP4… это может занять минуту</string>
+    <string name="converting_short">Преобразование…</string>
 </resources>

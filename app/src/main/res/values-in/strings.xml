@@ -698,4 +698,6 @@
     <string name="quality_best">Terbaik</string>
     <string name="quality_smallest">Terkecil</string>
     <string name="episode_label">Episode %1$s</string>
+    <string name="converting_to_mp4">Mengonversi ke MP4… bisa memakan waktu satu menit</string>
+    <string name="converting_short">Mengonversi…</string>
 </resources>

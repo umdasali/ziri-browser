@@ -701,4 +701,6 @@
     <string name="quality_best">بهترین</string>
     <string name="quality_smallest">کوچک‌ترین</string>
     <string name="episode_label">قسمت %1$s</string>
+    <string name="converting_to_mp4">در حال تبدیل به MP4… ممکن است یک دقیقه طول بکشد</string>
+    <string name="converting_short">در حال تبدیل…</string>
 </resources>

@@ -698,4 +698,6 @@
     <string name="quality_best">最佳</string>
     <string name="quality_smallest">最小</string>
     <string name="episode_label">第%1$s集</string>
+    <string name="converting_to_mp4">正在转换为 MP4… 可能需要一分钟</string>
+    <string name="converting_short">正在转换…</string>
 </resources>

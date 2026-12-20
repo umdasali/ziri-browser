@@ -454,6 +454,8 @@ class DownloadEngine(
             }
             val done = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
             resolver.update(uri, done, null, null)
+            // A stream saved as .ts is repackaged as .mp4 so file managers and galleries treat it as a normal video.
+            convertToMp4(id)?.let { written = it }
             val finished = (dao.get(id) ?: d).copy(
                 status = DownloadStatus.COMPLETED, downloadedSize = written, fileSize = written,
                 completedAt = System.currentTimeMillis(), error = "", parts = "",
@@ -485,6 +487,51 @@ class DownloadEngine(
                     DownloadNotifications.failed(context, failed)
                 }
             }
+        }
+    }
+
+    /**
+     * Turns a finished .ts download into an .mp4 (no re-encoding) and swaps the row over to it. Returns the new size, or null when
+     * nothing changed (not a .ts stream, no room, or the streams can't be put into an MP4): the .ts file then simply stays.
+     */
+    private suspend fun convertToMp4(id: Long): Long? {
+        val d = dao.get(id) ?: return null
+        if (!d.filename.endsWith(".ts", ignoreCase = true) || !d.mimeType.equals("video/mp2t", ignoreCase = true)) return null
+        val resolver = context.contentResolver
+        val src = Uri.parse(d.fileUri)
+        val size = d.downloadedSize.takeIf { it > 0 } ?: d.fileSize
+        val free = runCatching { StatFs(Environment.getExternalStorageDirectory().path).availableBytes }.getOrNull()
+        // The MP4 is built beside the .ts first (in the app's cache, then copied), so room for roughly two more copies is needed.
+        if (size > 0 && free != null && free < size * 2 + 32L * 1024 * 1024) return null
+        val tmp = java.io.File(context.cacheDir, "remux-$id.mp4")
+        var target: Pair<Uri, String>? = null
+        try {
+            dao.get(id)?.let { dao.update(it.copy(status = DownloadStatus.DOWNLOADING, error = ziriString(R.string.converting_to_mp4))) }
+            val ok = Mp4Remux.run(context, src, tmp)
+            if (!ok || !tmp.exists() || tmp.length() == 0L) return null
+            val newName = d.filename.dropLast(3) + ".mp4"
+            val created = withContext(Dispatchers.IO) { runCatching { createPendingFile(newName, "video/mp4", Category.VIDEOS) }.getOrNull() } ?: return null
+            target = created
+            val bytes = withContext(Dispatchers.IO) {
+                val out = resolver.openOutputStream(created.first, "w") ?: return@withContext -1L
+                out.use { o -> tmp.inputStream().use { it.copyTo(o) } }
+                tmp.length()
+            }
+            if (bytes <= 0) return null
+            resolver.update(created.first, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+            dao.get(id)?.let { dao.update(it.copy(filename = created.second, mimeType = "video/mp4", fileUri = created.first.toString(), fileSize = bytes, downloadedSize = bytes, error = "")) }
+            runCatching { resolver.delete(src, null, null) }
+            target = null // kept
+            return bytes
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return null
+        } finally {
+            tmp.delete()
+            // A half-made .mp4 is removed; the .ts is still there and still listed.
+            target?.let { t -> withContext(NonCancellable) { runCatching { resolver.delete(t.first, null, null) } } }
+            withContext(NonCancellable) { dao.get(id)?.let { if (it.error == ziriString(R.string.converting_to_mp4)) dao.update(it.copy(error = "")) } }
         }
     }
 

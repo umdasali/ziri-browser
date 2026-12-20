@@ -698,4 +698,6 @@
     <string name="quality_best">Tốt nhất</string>
     <string name="quality_smallest">Nhỏ nhất</string>
     <string name="episode_label">Tập %1$s</string>
+    <string name="converting_to_mp4">Đang chuyển sang MP4… có thể mất một phút</string>
+    <string name="converting_short">Đang chuyển…</string>
 </resources>

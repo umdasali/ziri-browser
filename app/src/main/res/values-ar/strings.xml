@@ -714,4 +714,6 @@
     <string name="quality_best">الأفضل</string>
     <string name="quality_smallest">الأصغر حجمًا</string>
     <string name="episode_label">الحلقة %1$s</string>
+    <string name="converting_to_mp4">جارٍ التحويل إلى MP4… قد يستغرق دقيقة</string>
+    <string name="converting_short">جارٍ التحويل…</string>
 </resources>

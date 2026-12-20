@@ -698,4 +698,6 @@
     <string name="quality_best">최고 화질</string>
     <string name="quality_smallest">최소 용량</string>
     <string name="episode_label">%1$s화</string>
+    <string name="converting_to_mp4">MP4로 변환 중… 1분 정도 걸릴 수 있어요</string>
+    <string name="converting_short">변환 중…</string>
 </resources>

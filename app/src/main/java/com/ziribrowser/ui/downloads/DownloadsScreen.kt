@@ -282,10 +282,12 @@ private fun DownloadCard(
         catch (_: SecurityException) { Toast.makeText(context, theFileIsNoLongerAvailableText, Toast.LENGTH_SHORT).show() }
     }
 
+    // After the last piece is saved a stream is repackaged as .mp4, which takes a moment: say so instead of showing a stuck 100%.
+    val converting = d.status == DownloadStatus.DOWNLOADING && d.error.isNotEmpty() && d.error == stringResource(R.string.converting_to_mp4)
     val privateTag = if (d.isPrivate) stringResource(R.string.private_text) + " " else ""
     val status = privateTag + when (d.status) {
         DownloadStatus.QUEUED -> stringResource(R.string.queued)
-        DownloadStatus.DOWNLOADING -> listOf(
+        DownloadStatus.DOWNLOADING -> if (converting) d.error else listOf(
             if (total > 0) "$pct%" else "",
             if (total > 0) "${FileUtils.formatBytes(downloaded)} of ${FileUtils.formatBytes(total)}" else FileUtils.formatBytes(downloaded),
             FileUtils.formatSpeed(live?.speed ?: 0), FileUtils.formatEta(live?.etaSeconds ?: 0),
@@ -314,14 +316,15 @@ private fun DownloadCard(
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(d.filename, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (active || d.status == DownloadStatus.PAUSED) {
-                    if (total > 0) LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth().padding(vertical = 4.dp))
+                    if (converting) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 4.dp))
+                    else if (total > 0) LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth().padding(vertical = 4.dp))
                     else LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 4.dp))
                 }
                 Text(
                     status, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
                     color = if (d.status == DownloadStatus.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if ((active || d.status == DownloadStatus.PAUSED) && !d.canResume) {
+                if ((active || d.status == DownloadStatus.PAUSED) && !d.canResume && !converting) {
                     Text(stringResource(R.string.this_server_doesn_t_support_pause_and), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -373,9 +376,11 @@ private fun ActiveSummary(all: List<DownloadEntity>, live: Map<Long, com.ziribro
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.n_downloading, active.size), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text(if (speed > 0) FileUtils.formatSpeed(speed) else stringResource(R.string.starting), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                val allConverting = active.all { it.status == DownloadStatus.DOWNLOADING && it.error == stringResource(R.string.converting_to_mp4) }
+                Text(if (allConverting) stringResource(R.string.converting_short) else if (speed > 0) FileUtils.formatSpeed(speed) else stringResource(R.string.starting), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
             }
-            if (known && total > 0) LinearProgressIndicator({ (done.toFloat() / total).coerceIn(0f, 1f) }, Modifier.fillMaxWidth())
+            if (active.all { it.error == stringResource(R.string.converting_to_mp4) }) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else if (known && total > 0) LinearProgressIndicator({ (done.toFloat() / total).coerceIn(0f, 1f) }, Modifier.fillMaxWidth())
             else LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(
                 if (known && total > 0) "${FileUtils.formatBytes(done)} of ${FileUtils.formatBytes(total)}" else FileUtils.formatBytes(done),
