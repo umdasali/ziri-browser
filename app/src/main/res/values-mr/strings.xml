@@ -703,4 +703,16 @@
     <string name="episode_label">भाग %1$s</string>
     <string name="converting_to_mp4">MP4 मध्ये रूपांतर होत आहे… यास एक मिनिट लागू शकतो</string>
     <string name="converting_short">रूपांतर होत आहे…</string>
+    <string name="saved_pages">जतन केलेली पृष्ठे</string>
+    <string name="save_for_offline">ऑफलाइनसाठी जतन करा</string>
+    <string name="page_saved_offline">ऑफलाइन वाचनासाठी जतन केले</string>
+    <string name="cant_save_private">खाजगी आणि Tor टॅब कधीही जतन केले जात नाहीत</string>
+    <string name="cant_save_sensitive">साइन-इन, पेमेंट आणि बँकेची पृष्ठे कधीही जतन केली जात नाहीत</string>
+    <string name="couldnt_save_page">हे पृष्ठ जतन करता आले नाही</string>
+    <string name="search_saved_pages">जतन केलेली पृष्ठे शोधा</string>
+    <string name="no_saved_pages">अजून कोणतेही पृष्ठ जतन केलेले नाही</string>
+    <string name="unlock_saved_pages">जतन केलेली पृष्ठे अनलॉक करा</string>
+    <string name="delete_all_saved_pages">सर्व जतन केलेली पृष्ठे हटवायची?</string>
+    <string name="open_saved_copy">जतन केलेली प्रत उघडा</string>
+    <string name="open_original_page">मूळ पृष्ठ उघडा</string>
 </resources>

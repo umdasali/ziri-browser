@@ -700,4 +700,16 @@
     <string name="episode_label">Episode %1$s</string>
     <string name="converting_to_mp4">Mengonversi ke MP4… bisa memakan waktu satu menit</string>
     <string name="converting_short">Mengonversi…</string>
+    <string name="saved_pages">Halaman tersimpan</string>
+    <string name="save_for_offline">Simpan untuk offline</string>
+    <string name="page_saved_offline">Disimpan untuk dibaca offline</string>
+    <string name="cant_save_private">Tab pribadi dan Tor tidak pernah disimpan</string>
+    <string name="cant_save_sensitive">Halaman masuk, pembayaran, dan bank tidak pernah disimpan</string>
+    <string name="couldnt_save_page">Halaman ini tidak dapat disimpan</string>
+    <string name="search_saved_pages">Cari halaman tersimpan</string>
+    <string name="no_saved_pages">Belum ada halaman tersimpan</string>
+    <string name="unlock_saved_pages">Buka kunci halaman tersimpan</string>
+    <string name="delete_all_saved_pages">Hapus semua halaman tersimpan?</string>
+    <string name="open_saved_copy">Buka salinan tersimpan</string>
+    <string name="open_original_page">Buka halaman asli</string>
 </resources>

@@ -9,13 +9,14 @@ class HlsException(message: String) : IOException(message)
 /** AES-128 key for a run of segments. [iv] is null when the segment's sequence number is used instead. */
 data class HlsKey(val keyUrl: String, val iv: ByteArray?)
 
-data class HlsSegment(val url: String, val sequence: Long, val duration: Double, val key: HlsKey?)
+/** One piece of the stream. When [byteLength] is positive only that slice of the file at [url] is wanted (HLS "byte ranges": many pieces share one file). */
+data class HlsSegment(val url: String, val sequence: Long, val duration: Double, val key: HlsKey?, val byteStart: Long = 0L, val byteLength: Long = -1L)
 
 /**
  * What to fetch to rebuild an HLS (.m3u8) video as one file. Segments are appended in order; if the
  * stream uses fragmented MP4 ([initUrl] set) the result is an .mp4, otherwise an MPEG-TS (.ts) file.
  */
-data class HlsPlan(val segments: List<HlsSegment>, val initUrl: String?, val initKey: HlsKey?) {
+data class HlsPlan(val segments: List<HlsSegment>, val initUrl: String?, val initKey: HlsKey?, val initRange: LongRange? = null, val audio: HlsPlan? = null) {
     val fragmentedMp4: Boolean get() = initUrl != null
     val totalSeconds: Double get() = segments.sumOf { it.duration }
 }
@@ -53,6 +54,24 @@ object HlsParser {
         return out.values.sortedWith(compareByDescending<HlsVariant> { it.height }.thenByDescending { it.bandwidth })
     }
 
+    /** The playlist address of the audio that belongs to the best stream of a master playlist, or null when the video carries its own sound. */
+    fun bestAudio(text: String, baseUrl: String): String? {
+        val lines = text.lines().map { it.trim() }
+        var bestBw = -1L
+        var group: String? = null
+        for (l in lines) {
+            if (!l.startsWith("#EXT-X-STREAM-INF")) continue
+            val a = attributes(l.substringAfter(':'))
+            val bw = a["BANDWIDTH"]?.toLongOrNull() ?: 0L
+            if (bw > bestBw) { bestBw = bw; group = a["AUDIO"] }
+        }
+        val g = group ?: return null
+        val media = lines.filter { it.startsWith("#EXT-X-MEDIA:") }.map { attributes(it.substringAfter(':')) }
+            .filter { it["TYPE"] == "AUDIO" && it["GROUP-ID"] == g && !it["URI"].isNullOrBlank() }
+        val pick = media.firstOrNull { it["DEFAULT"] == "YES" } ?: media.firstOrNull() ?: return null
+        return resolve(baseUrl, pick["URI"]!!)
+    }
+
     fun isMaster(text: String) = text.lineSequence().any { it.startsWith("#EXT-X-STREAM-INF") }
 
     /** In a master playlist, the URL of the highest-bandwidth stream. */
@@ -73,13 +92,15 @@ object HlsParser {
         val lines = text.lines().map { it.trim() }
         if (lines.firstOrNull() != "#EXTM3U") throw HlsException("This isn't a video playlist.")
         if (lines.none { it == "#EXT-X-ENDLIST" }) throw HlsException("Live streams can't be downloaded.")
-        if (lines.any { it.startsWith("#EXT-X-BYTERANGE") }) throw HlsException("This stream type isn't supported yet.")
 
         var sequence = 0L
         var key: HlsKey? = null
         var initUrl: String? = null
         var initKey: HlsKey? = null
         var duration = 0.0
+        var initRange: LongRange? = null
+        var pendingRange: Pair<Long, Long>? = null // (start, length) from the last #EXT-X-BYTERANGE
+        val nextOffset = HashMap<String, Long>()   // where the next range of a file starts when a playlist leaves the offset out
         val segments = ArrayList<HlsSegment>()
         for (line in lines) {
             when {
@@ -93,20 +114,36 @@ object HlsParser {
                     }
                 }
                 line.startsWith("#EXT-X-MAP:") -> {
-                    initUrl = resolve(baseUrl, attributes(line.substringAfter(':'))["URI"] ?: continue)
+                    val a = attributes(line.substringAfter(':'))
+                    initUrl = resolve(baseUrl, a["URI"] ?: continue)
                     initKey = key
+                    initRange = a["BYTERANGE"]?.let(::parseRange)?.let { (start, len) -> start until start + len }
                 }
+                line.startsWith("#EXT-X-BYTERANGE:") -> pendingRange = parseRange(line.substringAfter(':').trim())
                 line.startsWith("#EXTINF:") -> duration = line.substringAfter(':').substringBefore(',').trim().toDoubleOrNull() ?: 0.0
                 line.isNotEmpty() && !line.startsWith("#") -> {
-                    segments += HlsSegment(resolve(baseUrl, line), sequence, duration, key)
+                    val url = resolve(baseUrl, line)
+                    val r = pendingRange
+                    val start = r?.first?.takeIf { it >= 0 } ?: nextOffset[url] ?: 0L
+                    if (r != null) nextOffset[url] = start + r.second
+                    segments += HlsSegment(url, sequence, duration, key, if (r != null) start else 0L, r?.second ?: -1L)
+                    pendingRange = null
                     sequence++
                     duration = 0.0
                 }
             }
         }
         if (segments.isEmpty()) throw HlsException("This video has no segments to download.")
-        return HlsPlan(segments, initUrl, initKey)
+        return HlsPlan(segments, initUrl, initKey, initRange)
     }
+
+    /** "length@offset" (the offset may be left out) → (start, length); start is -1 when left out. */
+    private fun parseRange(s: String): Pair<Long, Long>? {
+        val len = s.substringBefore('@').trim().toLongOrNull() ?: return null
+        val off = if ('@' in s) s.substringAfter('@').trim().toLongOrNull() ?: return null else -1L
+        return off to len
+    }
+
 
     /** "KEY=value,KEY2="quoted, value"" → map. */
     fun attributes(s: String): Map<String, String> =

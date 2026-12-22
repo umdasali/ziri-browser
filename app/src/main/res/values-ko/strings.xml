@@ -700,4 +700,16 @@
     <string name="episode_label">%1$s화</string>
     <string name="converting_to_mp4">MP4로 변환 중… 1분 정도 걸릴 수 있어요</string>
     <string name="converting_short">변환 중…</string>
+    <string name="saved_pages">저장된 페이지</string>
+    <string name="save_for_offline">오프라인용으로 저장</string>
+    <string name="page_saved_offline">오프라인 읽기용으로 저장했습니다</string>
+    <string name="cant_save_private">비공개 탭과 Tor 탭은 저장되지 않습니다</string>
+    <string name="cant_save_sensitive">로그인, 결제, 은행 페이지는 저장되지 않습니다</string>
+    <string name="couldnt_save_page">이 페이지를 저장하지 못했습니다</string>
+    <string name="search_saved_pages">저장된 페이지 검색</string>
+    <string name="no_saved_pages">저장된 페이지가 아직 없습니다</string>
+    <string name="unlock_saved_pages">저장된 페이지 잠금 해제</string>
+    <string name="delete_all_saved_pages">저장된 페이지를 모두 삭제할까요?</string>
+    <string name="open_saved_copy">저장된 사본 열기</string>
+    <string name="open_original_page">원본 페이지 열기</string>
 </resources>

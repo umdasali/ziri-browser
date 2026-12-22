@@ -30,6 +30,7 @@ class AppContainer(app: Application) {
     val db = AppDatabase.create(app)
     val settings = SettingsRepository(app)
     val downloads = DownloadEngine(app, db.downloads(), scope)
+    val archive = com.ziribrowser.archive.PageArchive(app, db.savedPages(), scope)
 
     /** Tor, declared first so the shared HTTP client below can follow it. */
     val tor = com.ziribrowser.tor.TorManager(app, scope)
@@ -129,6 +130,7 @@ class AppContainer(app: Application) {
         scope.launch { settings.webTextZoom.collect { z -> withContext(Dispatchers.Main) { tabs.setTextZoom(z) } } }
         scope.launch {
             runCatching { downloads.recover() }
+            archive.tidy()
             // Leftovers from a session that ended without a clean exit (swiped away from recents) go before any page loads.
             runCatching { clearOnExit(cookies = false) } // cookies were already cleared above, before any page could load
             runCatching { tabs.restore() }
@@ -171,7 +173,7 @@ class AppContainer(app: Application) {
     suspend fun clearOnExit(cookies: Boolean = true) {
         val c = settings.exitClearNow()
         if (!c.any) return
-        if (c.history) { db.history().clearAll(); settings.clearVideoPositions() }
+        if (c.history) { db.history().clearAll(); settings.clearVideoPositions(); archive.deleteAll() }
         withContext(Dispatchers.Main) {
             if (c.cookies && cookies) tabs.clearCookiesAndSiteData()
             if (c.cache) tabs.clearCache()

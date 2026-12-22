@@ -703,4 +703,16 @@
     <string name="episode_label">পর্ব %1$s</string>
     <string name="converting_to_mp4">MP4-এ রূপান্তর হচ্ছে… এতে এক মিনিট লাগতে পারে</string>
     <string name="converting_short">রূপান্তর হচ্ছে…</string>
+    <string name="saved_pages">সংরক্ষিত পেজ</string>
+    <string name="save_for_offline">অফলাইনের জন্য সংরক্ষণ</string>
+    <string name="page_saved_offline">অফলাইনে পড়ার জন্য সংরক্ষিত হয়েছে</string>
+    <string name="cant_save_private">প্রাইভেট ও Tor ট্যাব কখনও সংরক্ষণ করা হয় না</string>
+    <string name="cant_save_sensitive">সাইন-ইন, পেমেন্ট ও ব্যাংকের পেজ কখনও সংরক্ষণ করা হয় না</string>
+    <string name="couldnt_save_page">এই পেজটি সংরক্ষণ করা যায়নি</string>
+    <string name="search_saved_pages">সংরক্ষিত পেজ খুঁজুন</string>
+    <string name="no_saved_pages">এখনও কোনো পেজ সংরক্ষিত নেই</string>
+    <string name="unlock_saved_pages">সংরক্ষিত পেজ আনলক করুন</string>
+    <string name="delete_all_saved_pages">সব সংরক্ষিত পেজ মুছবেন?</string>
+    <string name="open_saved_copy">সংরক্ষিত কপি খুলুন</string>
+    <string name="open_original_page">মূল পেজ খুলুন</string>
 </resources>

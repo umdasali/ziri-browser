@@ -190,3 +190,27 @@ interface CredentialDao {
     @Query("DELETE FROM never_save WHERE origin = :origin")
     suspend fun allowSaving(origin: String)
 }
+
+@Dao
+interface SavedPageDao {
+    @Query("SELECT * FROM saved_pages WHERE title LIKE '%' || :q || '%' ESCAPE '\\' OR url LIKE '%' || :q || '%' ESCAPE '\\' ORDER BY saved_at DESC")
+    fun search(q: String): Flow<List<SavedPageEntity>>
+
+    @Query("SELECT * FROM saved_pages WHERE id = :id")
+    suspend fun get(id: Long): SavedPageEntity?
+
+    @Query("SELECT * FROM saved_pages WHERE url = :url")
+    suspend fun byUrl(url: String): SavedPageEntity?
+
+    @Query("SELECT * FROM saved_pages")
+    suspend fun all(): List<SavedPageEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(p: SavedPageEntity): Long
+
+    @Query("DELETE FROM saved_pages WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM saved_pages")
+    suspend fun clearAll()
+}

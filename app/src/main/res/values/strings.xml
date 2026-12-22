@@ -704,4 +704,16 @@
     <string name="episode_label">Episode %1$s</string>
     <string name="converting_to_mp4">Converting to MP4… this can take a minute</string>
     <string name="converting_short">Converting…</string>
+    <string name="saved_pages">Saved pages</string>
+    <string name="save_for_offline">Save for offline</string>
+    <string name="page_saved_offline">Saved for offline reading</string>
+    <string name="cant_save_private">Private and Tor tabs are never saved</string>
+    <string name="cant_save_sensitive">Sign-in, payment and bank pages are never saved</string>
+    <string name="couldnt_save_page">Couldn\'t save this page</string>
+    <string name="search_saved_pages">Search saved pages</string>
+    <string name="no_saved_pages">No saved pages yet</string>
+    <string name="unlock_saved_pages">Unlock saved pages</string>
+    <string name="delete_all_saved_pages">Delete all saved pages?</string>
+    <string name="open_saved_copy">Open saved copy</string>
+    <string name="open_original_page">Open original page</string>
 </resources>

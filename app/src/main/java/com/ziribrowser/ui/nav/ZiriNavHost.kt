@@ -113,7 +113,7 @@ fun ZiriNavHost(container: AppContainer) {
     val onboardingState by container.onboardingDone.collectAsStateWithLifecycle(null)
     val onboardingDone = onboardingState == true
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val showBar = onboardingDone && route != null && route != "browser" && route?.startsWith("viewer") != true && route?.startsWith("play") != true
+    val showBar = onboardingDone && route != null && route != "browser" && route?.startsWith("viewer") != true && route?.startsWith("saved/") != true && route?.startsWith("play") != true
     val hazeState = rememberHazeState()
     val density = androidx.compose.ui.platform.LocalDensity.current
     var screenHeight by remember { androidx.compose.runtime.mutableStateOf(0.dp) }
@@ -173,9 +173,18 @@ fun ZiriNavHost(container: AppContainer) {
                             })
                         }
                         composable("bookmarks") { BookmarksScreen(container, onOpenBrowser = { openBrowser() }) }
+                        composable("saved") {
+                            com.ziribrowser.ui.archive.SavedPagesScreen(container, onOpen = { nav.navigate("saved/$it") { launchSingleTop = true } }, onBack = back)
+                        }
+                        composable("saved/{id}") { backStack ->
+                            com.ziribrowser.ui.archive.SavedPageViewer(
+                                container, backStack.arguments?.getString("id")?.toLongOrNull() ?: -1L, onBack = back,
+                                onOpenLink = { url -> container.tabs.openTab(url); openBrowser() },
+                            )
+                        }
                         composable("history") { HistoryScreen(container, onBack = back, onOpenBrowser = { openBrowser() }) }
                         composable("downloads") {
-                            DownloadsScreen(container, onOpenViewer = { nav.navigate("viewer/$it") { launchSingleTop = true } }, onOpenFiles = { nav.navigate("files") { launchSingleTop = true } })
+                            DownloadsScreen(container, onOpenViewer = { nav.navigate("viewer/$it") { launchSingleTop = true } }, onOpenFiles = { nav.navigate("files") { launchSingleTop = true } }, onOpenSaved = { nav.navigate("saved") { launchSingleTop = true } })
                         }
                         composable("files") {
                             FilesScreen(

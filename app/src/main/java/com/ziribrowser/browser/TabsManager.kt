@@ -371,6 +371,12 @@ class TabsManager(
         runCatching { pm.print(job, wv.createPrintDocumentAdapter(job), android.print.PrintAttributes.Builder().build()) }
     }
 
+    /** Writes the tab's page, with its images and styles, to one MHTML file at [path]. [done] runs on the main thread. Call on the main thread. */
+    fun writeArchive(id: String, path: String, done: (Boolean) -> Unit) {
+        val wv = webViews[id] ?: return done(false)
+        runCatching { wv.saveWebArchive(path, false) { saved -> done(saved != null) } }.onFailure { done(false) }
+    }
+
     /** Empties the WebView HTTP cache. Call on the main thread. */
     fun clearCache() {
         // A normal tab's WebView: a private or Tor one belongs to another profile, so clearing through it would miss the normal cache.

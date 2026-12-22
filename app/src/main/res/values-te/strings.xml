@@ -703,4 +703,16 @@
     <string name="episode_label">ఎపిసోడ్ %1$s</string>
     <string name="converting_to_mp4">MP4 కి మారుస్తోంది… ఒక నిమిషం పట్టవచ్చు</string>
     <string name="converting_short">మారుస్తోంది…</string>
+    <string name="saved_pages">సేవ్ చేసిన పేజీలు</string>
+    <string name="save_for_offline">ఆఫ్‌లైన్ కోసం సేవ్ చేయి</string>
+    <string name="page_saved_offline">ఆఫ్‌లైన్‌లో చదవడానికి సేవ్ చేయబడింది</string>
+    <string name="cant_save_private">ప్రైవేట్ మరియు Tor ట్యాబ్‌లు ఎప్పటికీ సేవ్ కావు</string>
+    <string name="cant_save_sensitive">సైన్-ఇన్, చెల్లింపు మరియు బ్యాంక్ పేజీలు ఎప్పటికీ సేవ్ కావు</string>
+    <string name="couldnt_save_page">ఈ పేజీని సేవ్ చేయడం సాధ్యం కాలేదు</string>
+    <string name="search_saved_pages">సేవ్ చేసిన పేజీలలో వెతకండి</string>
+    <string name="no_saved_pages">ఇంకా సేవ్ చేసిన పేజీలు లేవు</string>
+    <string name="unlock_saved_pages">సేవ్ చేసిన పేజీలను అన్‌లాక్ చేయండి</string>
+    <string name="delete_all_saved_pages">సేవ్ చేసిన అన్ని పేజీలను తొలగించాలా?</string>
+    <string name="open_saved_copy">సేవ్ చేసిన కాపీని తెరవండి</string>
+    <string name="open_original_page">అసలు పేజీని తెరవండి</string>
 </resources>

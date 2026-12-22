@@ -40,6 +40,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -752,10 +753,13 @@ class DownloadEngine(
     private suspend fun hlsDownload(id: Long, d: DownloadEntity, uri: Uri, onProgress: (Long) -> Unit): Long {
         val headers = requestHeaders(privateAuth[id]?.first ?: d.cookie, d.userAgent, privateAuth[id]?.second ?: d.referer, origin = true)
         val plan = HlsDownloader.prepare(client, d.url, headers)
-        val items = buildList {
-            plan.initUrl?.let { add(HlsSegment(it, 0, 0.0, plan.initKey)) }
-            addAll(plan.segments)
+        fun itemsOf(p: HlsPlan) = buildList {
+            p.initUrl?.let { add(HlsSegment(it, 0, 0.0, p.initKey, p.initRange?.first ?: 0L, p.initRange?.let { r -> r.last - r.first + 1 } ?: -1L)) }
+            addAll(p.segments)
         }
+        val videoItems = itemsOf(plan)
+        val audioItems = plan.audio?.let(::itemsOf).orEmpty()
+        val items = videoItems + audioItems
         dao.update(d.copy(fileSize = -1, canResume = false))
         val keys = HashMap<String, ByteArray>()
         var written = 0L
@@ -763,43 +767,67 @@ class DownloadEngine(
         var sampleT = System.currentTimeMillis()
         var sampleB = 0L
         var speed = 0L
-        val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot write to the Downloads folder")
-        out.use { os ->
-            coroutineScope {
-                val window = 4
-                val pending = ArrayDeque<kotlinx.coroutines.Deferred<ByteArray>>()
-                var next = 0
-                fun launchMore() {
-                    while (pending.size < window && next < items.size) {
-                        val seg = items[next++]
-                        pending += async(Dispatchers.IO) {
-                            // A segment or key on a different host than the playlist gets no login cookie.
-                            val segHeaders = HlsDownloader.headersFor(seg.url, headers, d.url)
-                            HlsDownloader.fetchSegment(client, seg, segHeaders, keys)
+        // Picture and sound that came as two playlists are collected in two temporary files and joined at the end; a single stream goes straight to the destination.
+        val joinAudio = audioItems.isNotEmpty()
+        val videoTmp = if (joinAudio) File(context.cacheDir, "hls-v-$id.mp4") else null
+        val audioTmp = if (joinAudio) File(context.cacheDir, "hls-a-$id.mp4") else null
+        try {
+            val vSink = videoTmp?.outputStream() ?: context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot write to the Downloads folder")
+            val aSink = audioTmp?.outputStream()
+            try {
+                coroutineScope {
+                    val window = 4
+                    val pending = ArrayDeque<kotlinx.coroutines.Deferred<ByteArray>>()
+                    var next = 0
+                    var taken = 0
+                    fun launchMore() {
+                        while (pending.size < window && next < items.size) {
+                            val seg = items[next++]
+                            pending += async(Dispatchers.IO) {
+                                // A segment or key on a different host than the playlist gets no login cookie.
+                                val segHeaders = HlsDownloader.headersFor(seg.url, headers, d.url)
+                                HlsDownloader.fetchSegment(client, seg, segHeaders, keys)
+                            }
                         }
                     }
-                }
-                launchMore()
-                while (pending.isNotEmpty()) {
-                    val bytes = pending.removeFirst().await()
-                    os.write(bytes)
-                    written += bytes.size
-                    done++
-                    onProgress(written)
-                    val now = System.currentTimeMillis()
-                    val dt = now - sampleT
-                    if (dt >= 1000) {
-                        val inst = (written - sampleB) * 1000 / dt
-                        speed = if (speed == 0L) inst else (speed * 6 + inst * 4) / 10
-                        sampleT = now; sampleB = written
-                    }
-                    // The final size isn't known up front, so estimate it from the segments finished so far.
-                    val estTotal = written * items.size / done
-                    val eta = if (speed > 0) (estTotal - written) / speed else 0
-                    _live.update { it + (id to LiveProgress(written, estTotal, speed, eta)) }
                     launchMore()
+                    while (pending.isNotEmpty()) {
+                        val bytes = pending.removeFirst().await()
+                        (if (taken < videoItems.size || aSink == null) vSink else aSink).write(bytes)
+                        taken++
+                        written += bytes.size
+                        done++
+                        onProgress(written)
+                        val now = System.currentTimeMillis()
+                        val dt = now - sampleT
+                        if (dt >= 1000) {
+                            val inst = (written - sampleB) * 1000 / dt
+                            speed = if (speed == 0L) inst else (speed * 6 + inst * 4) / 10
+                            sampleT = now; sampleB = written
+                        }
+                        // The final size isn't known up front, so estimate it from the segments finished so far.
+                        val estTotal = written * items.size / done
+                        val eta = if (speed > 0) (estTotal - written) / speed else 0
+                        _live.update { it + (id to LiveProgress(written, estTotal, speed, eta)) }
+                        launchMore()
+                    }
                 }
+            } finally {
+                runCatching { vSink.close() }
+                runCatching { aSink?.close() }
             }
+            if (joinAudio) {
+                val ok = withContext(Dispatchers.IO) {
+                    context.contentResolver.openFileDescriptor(uri, "rwt")?.use { pfd -> Mp4Mux.merge(videoTmp!!, audioTmp!!, pfd.fileDescriptor) } ?: false
+                }
+                if (!ok) {
+                    // Joining failed: keep the picture rather than lose the whole download.
+                    context.contentResolver.openOutputStream(uri, "wt")?.use { o -> videoTmp!!.inputStream().use { it.copyTo(o) } }
+                }
+                written = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: written }.getOrDefault(written) }
+            }
+        } finally {
+            videoTmp?.delete(); audioTmp?.delete()
         }
         return written
     }
@@ -852,6 +880,11 @@ class DownloadEngine(
                 Probe(total, r.header("Content-Type")?.substringBefore(';')?.trim(), r.header("Content-Disposition"))
             }
         }.getOrNull()
+    }
+
+    /** The video of the Pinterest pin at [url] (see [com.ziribrowser.browser.PinterestPin]); null if it has none or can't be read. */
+    suspend fun pinterestPin(url: String, userAgent: String, cookie: String): com.ziribrowser.browser.PinVideo? = withContext(Dispatchers.IO) {
+        com.ziribrowser.browser.PinterestPin.lookup(client, url, userAgent, cookie)
     }
 
     /** Reads an HLS playlist to learn its length and whether it can be saved. */

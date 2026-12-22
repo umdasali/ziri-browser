@@ -709,4 +709,16 @@
     <string name="episode_label">Серия %1$s</string>
     <string name="converting_to_mp4">Преобразование в MP4… это может занять минуту</string>
     <string name="converting_short">Преобразование…</string>
+    <string name="saved_pages">Сохранённые страницы</string>
+    <string name="save_for_offline">Сохранить для офлайн</string>
+    <string name="page_saved_offline">Сохранено для чтения офлайн</string>
+    <string name="cant_save_private">Приватные вкладки и вкладки Tor никогда не сохраняются</string>
+    <string name="cant_save_sensitive">Страницы входа, оплаты и банков никогда не сохраняются</string>
+    <string name="couldnt_save_page">Не удалось сохранить эту страницу</string>
+    <string name="search_saved_pages">Поиск по сохранённым страницам</string>
+    <string name="no_saved_pages">Сохранённых страниц пока нет</string>
+    <string name="unlock_saved_pages">Разблокировать сохранённые страницы</string>
+    <string name="delete_all_saved_pages">Удалить все сохранённые страницы?</string>
+    <string name="open_saved_copy">Открыть сохранённую копию</string>
+    <string name="open_original_page">Открыть оригинальную страницу</string>
 </resources>

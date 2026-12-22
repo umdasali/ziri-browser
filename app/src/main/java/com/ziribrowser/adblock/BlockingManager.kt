@@ -59,12 +59,16 @@ class BlockingManager(
     private val remoteRules = RemoteRules(File(context.filesDir, "rules"))
     private val prefs = context.getSharedPreferences("filters", Context.MODE_PRIVATE)
 
+    private var unloadJob: kotlinx.coroutines.Job? = null
+
     fun start() {
         scope.launch {
             settings.blocking.collect { c ->
                 config = c
                 // With both switches off nothing is checked, so the lists don't need to sit in memory (about 30 MB).
-                if (!c.ads && !c.trackers) unload() else ensureLoaded()
+                // Switching back on soon after must not re-parse them (about 2 s on a phone, during which pages wait), so they stay a few minutes.
+                unloadJob?.cancel()
+                if (!c.ads && !c.trackers) unloadJob = launch { delay(5 * 60_000L); if (!config.ads && !config.trackers) unload() } else ensureLoaded()
             }
         }
         scope.launch(Dispatchers.Default) {

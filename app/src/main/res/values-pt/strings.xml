@@ -706,4 +706,16 @@
     <string name="episode_label">Episódio %1$s</string>
     <string name="converting_to_mp4">Convertendo para MP4… pode levar um minuto</string>
     <string name="converting_short">Convertendo…</string>
+    <string name="saved_pages">Páginas salvas</string>
+    <string name="save_for_offline">Salvar para offline</string>
+    <string name="page_saved_offline">Salva para leitura offline</string>
+    <string name="cant_save_private">Guias privadas e Tor nunca são salvas</string>
+    <string name="cant_save_sensitive">Páginas de login, pagamento e banco nunca são salvas</string>
+    <string name="couldnt_save_page">Não foi possível salvar esta página</string>
+    <string name="search_saved_pages">Pesquisar páginas salvas</string>
+    <string name="no_saved_pages">Nenhuma página salva ainda</string>
+    <string name="unlock_saved_pages">Desbloquear páginas salvas</string>
+    <string name="delete_all_saved_pages">Excluir todas as páginas salvas?</string>
+    <string name="open_saved_copy">Abrir cópia salva</string>
+    <string name="open_original_page">Abrir página original</string>
 </resources>

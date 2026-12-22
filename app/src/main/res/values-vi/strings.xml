@@ -700,4 +700,16 @@
     <string name="episode_label">Tập %1$s</string>
     <string name="converting_to_mp4">Đang chuyển sang MP4… có thể mất một phút</string>
     <string name="converting_short">Đang chuyển…</string>
+    <string name="saved_pages">Trang đã lưu</string>
+    <string name="save_for_offline">Lưu để đọc ngoại tuyến</string>
+    <string name="page_saved_offline">Đã lưu để đọc ngoại tuyến</string>
+    <string name="cant_save_private">Tab riêng tư và tab Tor không bao giờ được lưu</string>
+    <string name="cant_save_sensitive">Trang đăng nhập, thanh toán và ngân hàng không bao giờ được lưu</string>
+    <string name="couldnt_save_page">Không thể lưu trang này</string>
+    <string name="search_saved_pages">Tìm trong trang đã lưu</string>
+    <string name="no_saved_pages">Chưa có trang nào được lưu</string>
+    <string name="unlock_saved_pages">Mở khóa trang đã lưu</string>
+    <string name="delete_all_saved_pages">Xóa tất cả trang đã lưu?</string>
+    <string name="open_saved_copy">Mở bản đã lưu</string>
+    <string name="open_original_page">Mở trang gốc</string>
 </resources>

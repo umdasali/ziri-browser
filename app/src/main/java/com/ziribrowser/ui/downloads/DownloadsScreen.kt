@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.material.icons.rounded.PlayCircle
@@ -95,7 +96,7 @@ private enum class DlSort(@androidx.annotation.StringRes val res: Int) {
 }
 
 @Composable
-fun DownloadsScreen(container: AppContainer, onOpenViewer: (Long) -> Unit = {}, onOpenFiles: () -> Unit = {}) {
+fun DownloadsScreen(container: AppContainer, onOpenViewer: (Long) -> Unit = {}, onOpenFiles: () -> Unit = {}, onOpenSaved: () -> Unit = {}) {
     val all by container.db.downloads().observeAll().collectAsStateWithLifecycle(emptyList())
     val live by container.downloads.live.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -154,6 +155,7 @@ fun DownloadsScreen(container: AppContainer, onOpenViewer: (Long) -> Unit = {}, 
                         androidx.compose.material3.DropdownMenuItem({ Text(stringResource(R.string.clear_failed_and_unfinished)) }, { sortMenu = false; confirmCleanup = true })
                     }
                 }
+                IconButton(onOpenSaved) { Icon(Icons.Rounded.CloudOff, stringResource(R.string.saved_pages)) }
                 IconButton(onOpenFiles) { Icon(Icons.Rounded.FolderOpen, stringResource(R.string.file_manager)) }
             }
         }

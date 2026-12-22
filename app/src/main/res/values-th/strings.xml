@@ -700,4 +700,16 @@
     <string name="episode_label">ตอนที่ %1$s</string>
     <string name="converting_to_mp4">กำลังแปลงเป็น MP4… อาจใช้เวลาประมาณหนึ่งนาที</string>
     <string name="converting_short">กำลังแปลง…</string>
+    <string name="saved_pages">หน้าที่บันทึกไว้</string>
+    <string name="save_for_offline">บันทึกไว้ใช้ออฟไลน์</string>
+    <string name="page_saved_offline">บันทึกไว้อ่านแบบออฟไลน์แล้ว</string>
+    <string name="cant_save_private">แท็บส่วนตัวและแท็บ Tor จะไม่ถูกบันทึกเลย</string>
+    <string name="cant_save_sensitive">หน้าลงชื่อเข้าใช้ ชำระเงิน และธนาคารจะไม่ถูกบันทึกเลย</string>
+    <string name="couldnt_save_page">บันทึกหน้านี้ไม่ได้</string>
+    <string name="search_saved_pages">ค้นหาหน้าที่บันทึกไว้</string>
+    <string name="no_saved_pages">ยังไม่มีหน้าที่บันทึกไว้</string>
+    <string name="unlock_saved_pages">ปลดล็อกหน้าที่บันทึกไว้</string>
+    <string name="delete_all_saved_pages">ลบหน้าที่บันทึกไว้ทั้งหมดหรือไม่</string>
+    <string name="open_saved_copy">เปิดสำเนาที่บันทึกไว้</string>
+    <string name="open_original_page">เปิดหน้าต้นฉบับ</string>
 </resources>

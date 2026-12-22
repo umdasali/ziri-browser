@@ -265,7 +265,7 @@ private fun PrivacyPage(container: AppContainer, onBack: () -> Unit) {
         onDismiss = { clearing = false },
         onConfirm = { history, cookies, cache ->
             clearing = false
-            if (history) scope.launch { container.db.history().clearAll(); container.settings.clearVideoPositions() }
+            if (history) scope.launch { container.db.history().clearAll(); container.settings.clearVideoPositions(); container.archive.deleteAll() }
             if (cookies) container.tabs.clearCookiesAndSiteData()
             if (cache) container.tabs.clearCache()
             Toast.makeText(context, browsingDataClearedText, Toast.LENGTH_SHORT).show()

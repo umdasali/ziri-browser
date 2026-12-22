@@ -77,7 +77,16 @@ fun MediaSniffSheet(container: AppContainer, tab: TabState, onDismiss: () -> Uni
     val detected by container.tabs.detectedMedia.collectAsStateWithLifecycle()
     var scanning by remember(tab.id) { mutableStateOf(true) }
     LaunchedEffect(tab.id) { container.tabs.scanPageMedia(tab.id) { scanning = false } }
-    val found = detected[tab.id].orEmpty()
+    // A Pinterest pin keeps loading other pins' videos in the background, so its own page is asked which video is its own instead.
+    var pinChecked by remember(tab.url) { mutableStateOf(!com.ziribrowser.browser.PinterestPin.isPinUrl(tab.url) || tab.isTor) }
+    val pin by produceState<com.ziribrowser.browser.PinVideo?>(null, tab.url) {
+        if (!pinChecked) {
+            value = container.downloads.pinterestPin(tab.url, WebSettings.getDefaultUserAgent(context), PrivateProfile.cookieFor(tab.url, tab.isPrivate, tab.isTor))
+            pinChecked = true
+        }
+    }
+    val found = pin?.let { listOf(DetectedMedia(it.masterUrl, MediaKind.STREAM, "m3u8", referer = "https://www.pinterest.com/", userAgent = "")) } ?: detected[tab.id].orEmpty()
+    val lookingUp = scanning || !pinChecked
 
     // What each stream offers (its qualities and length), read once per stream. A player asks for a stream's master playlist and then for
     // one playlist per quality; the qualities are shown inside the master's row, so those separate requests are not listed again.
@@ -99,7 +108,7 @@ fun MediaSniffSheet(container: AppContainer, tab: TabState, onDismiss: () -> Uni
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.videos_on_this_page), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             when {
-                items.isEmpty() && scanning -> Row(verticalAlignment = Alignment.CenterVertically) {
+                items.isEmpty() && lookingUp -> Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.padding(end = 12.dp), strokeWidth = 2.dp)
                     Text(stringResource(R.string.looking_for_videos))
                 }
@@ -108,7 +117,7 @@ fun MediaSniffSheet(container: AppContainer, tab: TabState, onDismiss: () -> Uni
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    itemsIndexed(items, key = { _, m -> m.url }) { i, m -> MediaRow(container, tab, m, i, items.size, streams[m.url], knownQualities[m.url], onOpenViewer) }
+                    itemsIndexed(items, key = { _, m -> m.url }) { i, m -> MediaRow(container, tab, m, i, items.size, streams[m.url], knownQualities[m.url], pin?.title, onOpenViewer) }
                 }
             }
         }
@@ -116,7 +125,7 @@ fun MediaSniffSheet(container: AppContainer, tab: TabState, onDismiss: () -> Uni
 }
 
 @Composable
-private fun MediaRow(container: AppContainer, tab: TabState, m: DetectedMedia, index: Int, count: Int, stream: Result<StreamInfo>?, quality: HlsVariant?, onOpenViewer: (Long) -> Unit) {
+private fun MediaRow(container: AppContainer, tab: TabState, m: DetectedMedia, index: Int, count: Int, stream: Result<StreamInfo>?, quality: HlsVariant?, titleOverride: String?, onOpenViewer: (Long) -> Unit) {
     val context = LocalContext.current
     val downloadingText = stringResource(R.string.downloading)
     val alreadyInYourDownloadsText = stringResource(R.string.already_in_your_downloads)
@@ -129,7 +138,7 @@ private fun MediaRow(container: AppContainer, tab: TabState, m: DetectedMedia, i
 
     // A name that says which video this is: the page title, and the episode number when the address has one the title lacks.
     val episode = MediaScope.episodeOf(tab.url)
-    val pageTitle = tab.title.ifBlank { UrlUtils.host(m.url) }
+    val pageTitle = titleOverride ?: tab.title.ifBlank { UrlUtils.host(m.url) }
     val episodeWord = stringResource(R.string.episode_label, "%s")
     val fullTitle = MediaScope.titleFor(pageTitle, episode) { episodeWord.replace("%s", it) }
     val shownTitle = if (count > 1) "${index + 1}. $fullTitle" else fullTitle

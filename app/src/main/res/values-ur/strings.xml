@@ -703,4 +703,16 @@
     <string name="episode_label">قسط %1$s</string>
     <string name="converting_to_mp4">MP4 میں تبدیل ہو رہا ہے… اس میں ایک منٹ لگ سکتا ہے</string>
     <string name="converting_short">تبدیل ہو رہا ہے…</string>
+    <string name="saved_pages">محفوظ شدہ صفحات</string>
+    <string name="save_for_offline">آف لائن کے لیے محفوظ کریں</string>
+    <string name="page_saved_offline">آف لائن پڑھنے کے لیے محفوظ ہو گیا</string>
+    <string name="cant_save_private">نجی اور Tor ٹیبز کبھی محفوظ نہیں کیے جاتے</string>
+    <string name="cant_save_sensitive">سائن اِن، ادائیگی اور بینک کے صفحات کبھی محفوظ نہیں کیے جاتے</string>
+    <string name="couldnt_save_page">یہ صفحہ محفوظ نہیں ہو سکا</string>
+    <string name="search_saved_pages">محفوظ شدہ صفحات تلاش کریں</string>
+    <string name="no_saved_pages">ابھی تک کوئی صفحہ محفوظ نہیں ہے</string>
+    <string name="unlock_saved_pages">محفوظ شدہ صفحات کھولیں</string>
+    <string name="delete_all_saved_pages">تمام محفوظ شدہ صفحات حذف کریں؟</string>
+    <string name="open_saved_copy">محفوظ کردہ کاپی کھولیں</string>
+    <string name="open_original_page">اصل صفحہ کھولیں</string>
 </resources>

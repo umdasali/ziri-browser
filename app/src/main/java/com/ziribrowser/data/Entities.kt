@@ -81,3 +81,17 @@ data class CredentialEntity(
 /** Sites where the person chose "Never save" for passwords. */
 @Entity(tableName = "never_save")
 data class NeverSaveEntity(@PrimaryKey val origin: String)
+
+/**
+ * A page saved for offline reading. The page itself is a file in the app's private storage ([file], named at random so the name
+ * reveals nothing); this row is only the index. Never created from a private or Tor tab.
+ */
+@Entity(tableName = "saved_pages", indices = [Index(value = ["url"], unique = true)])
+data class SavedPageEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val url: String,
+    val title: String,
+    val file: String,
+    val size: Long,
+    @ColumnInfo(name = "saved_at") val savedAt: Long = System.currentTimeMillis(),
+)

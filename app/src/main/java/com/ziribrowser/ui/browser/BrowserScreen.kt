@@ -72,6 +72,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -96,6 +97,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.ui.focus.focusRequester
@@ -358,6 +360,11 @@ fun BrowserScreen(container: AppContainer, onClose: () -> Unit, onNavigate: (Str
                         )
                         Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                             androidx.compose.material3.Button({ tabsMgr.reloadOrStop(tab.id) }) { Text(stringResource(R.string.reload)) }
+                            val saved by produceState<Long?>(null, tab.url, tab.isPrivate, tab.isTor) {
+                                // A private or Tor tab never looks into (or reveals) the normal profile's saved pages.
+                                value = if (tab.isPrivate || tab.isTor) null else container.db.savedPages().byUrl(tab.url)?.id
+                            }
+                            saved?.let { sid -> androidx.compose.material3.OutlinedButton({ onNavigate("saved/$sid") }) { Text(stringResource(R.string.open_saved_copy)) } }
                             if (tab.canGoBack) androidx.compose.material3.OutlinedButton({ tabsMgr.goBack(tab.id) }) { Text(stringResource(R.string.back)) }
                         }
                     }
@@ -515,6 +522,17 @@ DownloadStrip(container) { onNavigate("downloads") }
                     if (UrlUtils.isHttp(tab.url)) item(stringResource(R.string.print_page), Icons.Rounded.Print) {
                         tabsMgr.printPage(tab.id, context, tab.title.ifEmpty { UrlUtils.host(tab.url) })
                     }
+                    if (UrlUtils.isHttp(tab.url)) item(stringResource(R.string.save_for_offline), Icons.Rounded.CloudOff) {
+                        scope.launch {
+                            val msg = when (container.archive.save(tabsMgr, tab)) {
+                                is com.ziribrowser.archive.PageArchive.Result.Saved -> R.string.page_saved_offline
+                                com.ziribrowser.archive.PageArchive.Result.NotAllowedPrivate -> R.string.cant_save_private
+                                com.ziribrowser.archive.PageArchive.Result.NotAllowedSensitive -> R.string.cant_save_sensitive
+                                com.ziribrowser.archive.PageArchive.Result.Failed -> R.string.couldnt_save_page
+                            }
+                            Toast.makeText(context, ziriString(msg), Toast.LENGTH_SHORT).show()
+                        }
+                    }
                     if (UrlUtils.isHttp(tab.url)) item(stringResource(R.string.share), Icons.Rounded.Share) {
                         val send = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
@@ -535,6 +553,7 @@ DownloadStrip(container) { onNavigate("downloads") }
                         tabsMgr.pageFiles(tab.id) { found -> pageFiles = found }
                     }
                     item(stringResource(R.string.downloads), Icons.Rounded.Download) { onNavigate("downloads") }
+                    item(stringResource(R.string.saved_pages), Icons.Rounded.CloudOff) { onNavigate("saved") }
                     item(stringResource(R.string.bookmarks), Icons.Rounded.Bookmark) { onNavigate("bookmarks") }
                     item(stringResource(R.string.history), Icons.Rounded.History) { onNavigate("history") }
                     item(stringResource(R.string.settings), Icons.Rounded.Settings) { onNavigate("settings") }

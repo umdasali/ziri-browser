@@ -703,4 +703,16 @@
     <string name="episode_label">Folge %1$s</string>
     <string name="converting_to_mp4">Wird in MP4 umgewandelt … das kann eine Minute dauern</string>
     <string name="converting_short">Wird umgewandelt…</string>
+    <string name="saved_pages">Gespeicherte Seiten</string>
+    <string name="save_for_offline">Offline speichern</string>
+    <string name="page_saved_offline">Für die Offline-Ansicht gespeichert</string>
+    <string name="cant_save_private">Private und Tor-Tabs werden nie gespeichert</string>
+    <string name="cant_save_sensitive">Anmelde-, Zahlungs- und Bankseiten werden nie gespeichert</string>
+    <string name="couldnt_save_page">Diese Seite konnte nicht gespeichert werden</string>
+    <string name="search_saved_pages">Gespeicherte Seiten durchsuchen</string>
+    <string name="no_saved_pages">Noch keine gespeicherten Seiten</string>
+    <string name="unlock_saved_pages">Gespeicherte Seiten entsperren</string>
+    <string name="delete_all_saved_pages">Alle gespeicherten Seiten löschen?</string>
+    <string name="open_saved_copy">Gespeicherte Kopie öffnen</string>
+    <string name="open_original_page">Originalseite öffnen</string>
 </resources>

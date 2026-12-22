@@ -24,11 +24,34 @@ object HlsDownloader {
     suspend fun prepare(client: OkHttpClient, url: String, headers: Headers): HlsPlan {
         var text = fetchText(client, url, headers)
         var playlistUrl = url
+        var audioUrl: String? = null
         if (HlsParser.isMaster(text)) {
+            audioUrl = HlsParser.bestAudio(text, url)
             playlistUrl = HlsParser.bestVariant(text, url)
             text = fetchText(client, playlistUrl, headersFor(playlistUrl, headers, url))
+        } else {
+            audioUrl = pinterestAudioUrl(client, url, headers)
         }
-        return HlsParser.parseMedia(text, playlistUrl)
+        val plan = HlsParser.parseMedia(text, playlistUrl)
+        if (audioUrl == null || !plan.fragmentedMp4) return plan
+        // Sound that lives in its own playlist is fetched too and joined to the picture afterwards. If it can't be read the video is still saved, without sound.
+        val audio = runCatching { HlsParser.parseMedia(fetchText(client, audioUrl, headersFor(audioUrl, headers, url)), audioUrl) }.getOrNull()
+        return if (audio != null && audio.fragmentedMp4) plan.copy(audio = audio) else plan
+    }
+
+    /**
+     * Pinterest hands the player one quality's playlist ("<id>_540w.m3u8") whose sound is in a separate one. The master playlist
+     * ("<id>.m3u8", same folder) names it, so look there. Null for any other site or when it can't be found.
+     */
+    private suspend fun pinterestAudioUrl(client: OkHttpClient, url: String, headers: Headers): String? {
+        val u = url.toHttpUrlOrNull() ?: return null
+        if (!(u.host == "pinimg.com" || u.host.endsWith(".pinimg.com"))) return null
+        val master = url.substringBefore('?').replace(Regex("_\\d+w\\.m3u8$"), ".m3u8")
+        if (master == url.substringBefore('?')) return null
+        return runCatching {
+            val text = fetchText(client, master, headersFor(master, headers, url))
+            if (HlsParser.isMaster(text)) HlsParser.bestAudio(text, master) else null
+        }.getOrNull()
     }
 
     /** What the stream at [url] offers: its qualities (if it is a master playlist) and its length, which also proves it can be saved. */
@@ -65,13 +88,23 @@ object HlsDownloader {
 
     /** Downloads one segment, decrypting it if the playlist says it is AES-128 encrypted. */
     suspend fun fetchSegment(client: OkHttpClient, seg: HlsSegment, headers: Headers, keys: MutableMap<String, ByteArray>): ByteArray {
-        val bytes = client.newCall(Request.Builder().url(seg.url).headers(headers).build()).await().use { resp ->
+        val ranged = seg.byteLength > 0
+        val rq = Request.Builder().url(seg.url).headers(headers).apply {
+            if (ranged) header("Range", "bytes=${seg.byteStart}-${seg.byteStart + seg.byteLength - 1}")
+        }.build()
+        val bytes = client.newCall(rq).await().use { resp ->
             if (!resp.isSuccessful) throw IOException("A video segment failed (HTTP ${resp.code}).")
             // A hostile or broken server must not be able to fill memory with one "segment" (four are in flight at a time).
             val src = resp.body.source()
             src.request(MAX_SEGMENT + 1)
             if (src.buffer.size > MAX_SEGMENT) throw IOException("A video segment is too large.")
-            src.readByteArray()
+            val all = src.readByteArray()
+            // A server that ignores "Range" answers 200 with the whole file: cut out the slice that was asked for.
+            if (ranged && resp.code == 200) {
+                val from = seg.byteStart.toInt(); val to = (seg.byteStart + seg.byteLength).toInt()
+                if (to > all.size) throw IOException("A video segment is shorter than the playlist says.")
+                all.copyOfRange(from, to)
+            } else all
         }
         val key = seg.key ?: return bytes
         val keyBytes = synchronized(keys) { keys[key.keyUrl] }

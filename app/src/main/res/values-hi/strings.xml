@@ -703,4 +703,16 @@
     <string name="episode_label">एपिसोड %1$s</string>
     <string name="converting_to_mp4">MP4 में बदला जा रहा है… इसमें एक मिनट लग सकता है</string>
     <string name="converting_short">बदला जा रहा है…</string>
+    <string name="saved_pages">सहेजे गए पेज</string>
+    <string name="save_for_offline">ऑफ़लाइन के लिए सहेजें</string>
+    <string name="page_saved_offline">ऑफ़लाइन पढ़ने के लिए सहेजा गया</string>
+    <string name="cant_save_private">निजी और Tor टैब कभी सहेजे नहीं जाते</string>
+    <string name="cant_save_sensitive">साइन-इन, भुगतान और बैंक के पेज कभी सहेजे नहीं जाते</string>
+    <string name="couldnt_save_page">यह पेज सहेजा नहीं जा सका</string>
+    <string name="search_saved_pages">सहेजे गए पेज खोजें</string>
+    <string name="no_saved_pages">अभी तक कोई पेज सहेजा नहीं गया</string>
+    <string name="unlock_saved_pages">सहेजे गए पेज अनलॉक करें</string>
+    <string name="delete_all_saved_pages">सभी सहेजे गए पेज हटाएं?</string>
+    <string name="open_saved_copy">सहेजी गई कॉपी खोलें</string>
+    <string name="open_original_page">मूल पेज खोलें</string>
 </resources>

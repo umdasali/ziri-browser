@@ -703,4 +703,16 @@
     <string name="episode_label">அத்தியாயம் %1$s</string>
     <string name="converting_to_mp4">MP4 ஆக மாற்றப்படுகிறது… ஒரு நிமிடம் ஆகலாம்</string>
     <string name="converting_short">மாற்றப்படுகிறது…</string>
+    <string name="saved_pages">சேமித்த பக்கங்கள்</string>
+    <string name="save_for_offline">ஆஃப்லைனுக்காக சேமி</string>
+    <string name="page_saved_offline">ஆஃப்லைனில் படிக்க சேமிக்கப்பட்டது</string>
+    <string name="cant_save_private">தனிப்பட்ட மற்றும் Tor தாவல்கள் ஒருபோதும் சேமிக்கப்படாது</string>
+    <string name="cant_save_sensitive">உள்நுழைவு, கட்டணம் மற்றும் வங்கிப் பக்கங்கள் ஒருபோதும் சேமிக்கப்படாது</string>
+    <string name="couldnt_save_page">இந்தப் பக்கத்தைச் சேமிக்க முடியவில்லை</string>
+    <string name="search_saved_pages">சேமித்த பக்கங்களில் தேடு</string>
+    <string name="no_saved_pages">இன்னும் சேமித்த பக்கங்கள் இல்லை</string>
+    <string name="unlock_saved_pages">சேமித்த பக்கங்களைத் திற</string>
+    <string name="delete_all_saved_pages">சேமித்த அனைத்துப் பக்கங்களையும் நீக்கவா?</string>
+    <string name="open_saved_copy">சேமித்த நகலைத் திற</string>
+    <string name="open_original_page">அசல் பக்கத்தைத் திற</string>
 </resources>
