@@ -715,4 +715,24 @@
     <string name="delete_all_saved_pages">సేవ్ చేసిన అన్ని పేజీలను తొలగించాలా?</string>
     <string name="open_saved_copy">సేవ్ చేసిన కాపీని తెరవండి</string>
     <string name="open_original_page">అసలు పేజీని తెరవండి</string>
+    <string name="selected_count">%1$d ఎంచుకున్నారు</string>
+    <string name="new_folder">కొత్త ఫోల్డర్</string>
+    <string name="folder_name">ఫోల్డర్ పేరు</string>
+    <string name="create">సృష్టించు</string>
+    <string name="move">తరలించు</string>
+    <string name="move_here">ఇక్కడికి తరలించు</string>
+    <string name="copy_here">ఇక్కడ కాపీ చేయి</string>
+    <string name="oldest_first">పాతవి మొదట</string>
+    <string name="smallest_first">చిన్నవి మొదట</string>
+    <string name="any_time">ఎప్పుడైనా</string>
+    <string name="today">ఈ రోజు</string>
+    <string name="last_7_days">గత 7 రోజులు</string>
+    <string name="last_30_days">గత 30 రోజులు</string>
+    <string name="any_size">ఏ పరిమాణమైనా</string>
+    <string name="size_over">%1$s కంటే ఎక్కువ</string>
+    <string name="delete_items">%1$d అంశాలను తొలగించాలా?</string>
+    <string name="delete_items_body">ఇవి మీ పరికరం నుండి తొలగించబడతాయి.</string>
+    <string name="moved_items">%1$d అంశాలు తరలించబడ్డాయి</string>
+    <string name="copied_items">%1$d అంశాలు కాపీ చేయబడ్డాయి</string>
+    <string name="couldnt_finish_some">కొన్ని అంశాలను పూర్తి చేయలేకపోయాము</string>
 </resources>

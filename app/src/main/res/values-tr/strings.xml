@@ -715,4 +715,24 @@
     <string name="delete_all_saved_pages">Kaydedilen tüm sayfalar silinsin mi?</string>
     <string name="open_saved_copy">Kaydedilen kopyayı aç</string>
     <string name="open_original_page">Orijinal sayfayı aç</string>
+    <string name="selected_count">%1$d seçildi</string>
+    <string name="new_folder">Yeni klasör</string>
+    <string name="folder_name">Klasör adı</string>
+    <string name="create">Oluştur</string>
+    <string name="move">Taşı</string>
+    <string name="move_here">Buraya taşı</string>
+    <string name="copy_here">Buraya kopyala</string>
+    <string name="oldest_first">Önce en eski</string>
+    <string name="smallest_first">Önce en küçük</string>
+    <string name="any_time">Herhangi bir zaman</string>
+    <string name="today">Bugün</string>
+    <string name="last_7_days">Son 7 gün</string>
+    <string name="last_30_days">Son 30 gün</string>
+    <string name="any_size">Herhangi bir boyut</string>
+    <string name="size_over">%1$s üzeri</string>
+    <string name="delete_items">%1$d öğe silinsin mi?</string>
+    <string name="delete_items_body">Cihazınızdan silinecekler.</string>
+    <string name="moved_items">%1$d öğe taşındı</string>
+    <string name="copied_items">%1$d öğe kopyalandı</string>
+    <string name="couldnt_finish_some">Bazı öğeler tamamlanamadı</string>
 </resources>

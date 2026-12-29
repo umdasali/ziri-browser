@@ -715,4 +715,24 @@
     <string name="delete_all_saved_pages">সব সংরক্ষিত পেজ মুছবেন?</string>
     <string name="open_saved_copy">সংরক্ষিত কপি খুলুন</string>
     <string name="open_original_page">মূল পেজ খুলুন</string>
+    <string name="selected_count">%1$dটি নির্বাচিত</string>
+    <string name="new_folder">নতুন ফোল্ডার</string>
+    <string name="folder_name">ফোল্ডারের নাম</string>
+    <string name="create">তৈরি করুন</string>
+    <string name="move">সরান</string>
+    <string name="move_here">এখানে সরান</string>
+    <string name="copy_here">এখানে কপি করুন</string>
+    <string name="oldest_first">পুরনো আগে</string>
+    <string name="smallest_first">ছোট আগে</string>
+    <string name="any_time">যেকোনো সময়</string>
+    <string name="today">আজ</string>
+    <string name="last_7_days">গত ৭ দিন</string>
+    <string name="last_30_days">গত ৩০ দিন</string>
+    <string name="any_size">যেকোনো আকার</string>
+    <string name="size_over">%1$s-এর বেশি</string>
+    <string name="delete_items">%1$dটি আইটেম মুছবেন?</string>
+    <string name="delete_items_body">এগুলো আপনার ডিভাইস থেকে মুছে যাবে।</string>
+    <string name="moved_items">%1$dটি আইটেম সরানো হয়েছে</string>
+    <string name="copied_items">%1$dটি আইটেম কপি হয়েছে</string>
+    <string name="couldnt_finish_some">কিছু আইটেম সম্পন্ন করা যায়নি</string>
 </resources>

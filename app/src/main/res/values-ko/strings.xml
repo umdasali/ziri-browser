@@ -712,4 +712,24 @@
     <string name="delete_all_saved_pages">저장된 페이지를 모두 삭제할까요?</string>
     <string name="open_saved_copy">저장된 사본 열기</string>
     <string name="open_original_page">원본 페이지 열기</string>
+    <string name="selected_count">%1$d개 선택됨</string>
+    <string name="new_folder">새 폴더</string>
+    <string name="folder_name">폴더 이름</string>
+    <string name="create">만들기</string>
+    <string name="move">이동</string>
+    <string name="move_here">여기로 이동</string>
+    <string name="copy_here">여기에 복사</string>
+    <string name="oldest_first">오래된 순</string>
+    <string name="smallest_first">작은 순</string>
+    <string name="any_time">전체 기간</string>
+    <string name="today">오늘</string>
+    <string name="last_7_days">최근 7일</string>
+    <string name="last_30_days">최근 30일</string>
+    <string name="any_size">모든 크기</string>
+    <string name="size_over">%1$s 초과</string>
+    <string name="delete_items">항목 %1$d개를 삭제할까요?</string>
+    <string name="delete_items_body">기기에서 삭제됩니다.</string>
+    <string name="moved_items">항목 %1$d개를 이동했습니다</string>
+    <string name="copied_items">항목 %1$d개를 복사했습니다</string>
+    <string name="couldnt_finish_some">일부 항목을 완료하지 못했습니다</string>
 </resources>

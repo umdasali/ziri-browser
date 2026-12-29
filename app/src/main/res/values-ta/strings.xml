@@ -715,4 +715,24 @@
     <string name="delete_all_saved_pages">சேமித்த அனைத்துப் பக்கங்களையும் நீக்கவா?</string>
     <string name="open_saved_copy">சேமித்த நகலைத் திற</string>
     <string name="open_original_page">அசல் பக்கத்தைத் திற</string>
+    <string name="selected_count">%1$d தேர்ந்தெடுக்கப்பட்டது</string>
+    <string name="new_folder">புதிய கோப்புறை</string>
+    <string name="folder_name">கோப்புறை பெயர்</string>
+    <string name="create">உருவாக்கு</string>
+    <string name="move">நகர்த்து</string>
+    <string name="move_here">இங்கே நகர்த்து</string>
+    <string name="copy_here">இங்கே நகலெடு</string>
+    <string name="oldest_first">பழையவை முதலில்</string>
+    <string name="smallest_first">சிறியவை முதலில்</string>
+    <string name="any_time">எப்போது வேண்டுமானாலும்</string>
+    <string name="today">இன்று</string>
+    <string name="last_7_days">கடந்த 7 நாட்கள்</string>
+    <string name="last_30_days">கடந்த 30 நாட்கள்</string>
+    <string name="any_size">எந்த அளவும்</string>
+    <string name="size_over">%1$s க்கு மேல்</string>
+    <string name="delete_items">%1$d உருப்படிகளை நீக்கவா?</string>
+    <string name="delete_items_body">இவை உங்கள் சாதனத்திலிருந்து நீக்கப்படும்.</string>
+    <string name="moved_items">%1$d உருப்படிகள் நகர்த்தப்பட்டன</string>
+    <string name="copied_items">%1$d உருப்படிகள் நகலெடுக்கப்பட்டன</string>
+    <string name="couldnt_finish_some">சில உருப்படிகளை முடிக்க முடியவில்லை</string>
 </resources>

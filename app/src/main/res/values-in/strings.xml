@@ -712,4 +712,24 @@
     <string name="delete_all_saved_pages">Hapus semua halaman tersimpan?</string>
     <string name="open_saved_copy">Buka salinan tersimpan</string>
     <string name="open_original_page">Buka halaman asli</string>
+    <string name="selected_count">%1$d dipilih</string>
+    <string name="new_folder">Folder baru</string>
+    <string name="folder_name">Nama folder</string>
+    <string name="create">Buat</string>
+    <string name="move">Pindahkan</string>
+    <string name="move_here">Pindahkan ke sini</string>
+    <string name="copy_here">Salin ke sini</string>
+    <string name="oldest_first">Terlama dulu</string>
+    <string name="smallest_first">Terkecil dulu</string>
+    <string name="any_time">Kapan saja</string>
+    <string name="today">Hari ini</string>
+    <string name="last_7_days">7 hari terakhir</string>
+    <string name="last_30_days">30 hari terakhir</string>
+    <string name="any_size">Ukuran apa pun</string>
+    <string name="size_over">Lebih dari %1$s</string>
+    <string name="delete_items">Hapus %1$d item?</string>
+    <string name="delete_items_body">Item ini akan dihapus dari perangkat Anda.</string>
+    <string name="moved_items">%1$d item dipindahkan</string>
+    <string name="copied_items">%1$d item disalin</string>
+    <string name="couldnt_finish_some">Beberapa item tidak dapat diselesaikan</string>
 </resources>

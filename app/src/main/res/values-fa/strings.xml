@@ -715,4 +715,24 @@
     <string name="delete_all_saved_pages">همه صفحه‌های ذخیره‌شده حذف شوند؟</string>
     <string name="open_saved_copy">باز کردن نسخه ذخیره‌شده</string>
     <string name="open_original_page">باز کردن صفحه اصلی</string>
+    <string name="selected_count">%1$d انتخاب شد</string>
+    <string name="new_folder">پوشه جدید</string>
+    <string name="folder_name">نام پوشه</string>
+    <string name="create">ایجاد</string>
+    <string name="move">انتقال</string>
+    <string name="move_here">انتقال به اینجا</string>
+    <string name="copy_here">کپی در اینجا</string>
+    <string name="oldest_first">قدیمی‌ترین ابتدا</string>
+    <string name="smallest_first">کوچک‌ترین ابتدا</string>
+    <string name="any_time">هر زمان</string>
+    <string name="today">امروز</string>
+    <string name="last_7_days">۷ روز گذشته</string>
+    <string name="last_30_days">۳۰ روز گذشته</string>
+    <string name="any_size">هر اندازه</string>
+    <string name="size_over">بیش از %1$s</string>
+    <string name="delete_items">%1$d مورد حذف شود؟</string>
+    <string name="delete_items_body">این موارد از دستگاه شما حذف می‌شوند.</string>
+    <string name="moved_items">%1$d مورد منتقل شد</string>
+    <string name="copied_items">%1$d مورد کپی شد</string>
+    <string name="couldnt_finish_some">برخی موارد کامل نشدند</string>
 </resources>

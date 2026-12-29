@@ -53,6 +53,8 @@ fun TabState.securityLevel(): SecurityLevel = when {
     url.isEmpty() -> SecurityLevel.NONE
     sslProblem != null -> SecurityLevel.WARNING
     certOverrideHost != null && UrlUtils.rawHost(url) == certOverrideHost -> SecurityLevel.WARNING
+    // The "This site isn't secure" screen is showing: the page was held back for having no HTTPS, whatever address the bar holds.
+    insecure != null -> SecurityLevel.NOT_SECURE
     url.startsWith("https://", ignoreCase = true) -> SecurityLevel.SECURE
     url.startsWith("http://", ignoreCase = true) -> SecurityLevel.NOT_SECURE
     else -> SecurityLevel.NONE

@@ -712,4 +712,24 @@
     <string name="delete_all_saved_pages">Xóa tất cả trang đã lưu?</string>
     <string name="open_saved_copy">Mở bản đã lưu</string>
     <string name="open_original_page">Mở trang gốc</string>
+    <string name="selected_count">Đã chọn %1$d</string>
+    <string name="new_folder">Thư mục mới</string>
+    <string name="folder_name">Tên thư mục</string>
+    <string name="create">Tạo</string>
+    <string name="move">Di chuyển</string>
+    <string name="move_here">Di chuyển vào đây</string>
+    <string name="copy_here">Sao chép vào đây</string>
+    <string name="oldest_first">Cũ nhất trước</string>
+    <string name="smallest_first">Nhỏ nhất trước</string>
+    <string name="any_time">Mọi lúc</string>
+    <string name="today">Hôm nay</string>
+    <string name="last_7_days">7 ngày qua</string>
+    <string name="last_30_days">30 ngày qua</string>
+    <string name="any_size">Mọi kích thước</string>
+    <string name="size_over">Trên %1$s</string>
+    <string name="delete_items">Xóa %1$d mục?</string>
+    <string name="delete_items_body">Các mục này sẽ bị xóa khỏi thiết bị của bạn.</string>
+    <string name="moved_items">Đã di chuyển %1$d mục</string>
+    <string name="copied_items">Đã sao chép %1$d mục</string>
+    <string name="couldnt_finish_some">Không thể hoàn tất một số mục</string>
 </resources>

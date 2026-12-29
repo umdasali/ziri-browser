@@ -712,4 +712,24 @@
     <string name="delete_all_saved_pages">ลบหน้าที่บันทึกไว้ทั้งหมดหรือไม่</string>
     <string name="open_saved_copy">เปิดสำเนาที่บันทึกไว้</string>
     <string name="open_original_page">เปิดหน้าต้นฉบับ</string>
+    <string name="selected_count">เลือกแล้ว %1$d</string>
+    <string name="new_folder">โฟลเดอร์ใหม่</string>
+    <string name="folder_name">ชื่อโฟลเดอร์</string>
+    <string name="create">สร้าง</string>
+    <string name="move">ย้าย</string>
+    <string name="move_here">ย้ายมาที่นี่</string>
+    <string name="copy_here">คัดลอกมาที่นี่</string>
+    <string name="oldest_first">เก่าที่สุดก่อน</string>
+    <string name="smallest_first">เล็กที่สุดก่อน</string>
+    <string name="any_time">ทุกช่วงเวลา</string>
+    <string name="today">วันนี้</string>
+    <string name="last_7_days">7 วันที่ผ่านมา</string>
+    <string name="last_30_days">30 วันที่ผ่านมา</string>
+    <string name="any_size">ทุกขนาด</string>
+    <string name="size_over">มากกว่า %1$s</string>
+    <string name="delete_items">ลบ %1$d รายการ?</string>
+    <string name="delete_items_body">รายการเหล่านี้จะถูกลบออกจากอุปกรณ์ของคุณ</string>
+    <string name="moved_items">ย้าย %1$d รายการแล้ว</string>
+    <string name="copied_items">คัดลอก %1$d รายการแล้ว</string>
+    <string name="couldnt_finish_some">บางรายการดำเนินการไม่สำเร็จ</string>
 </resources>

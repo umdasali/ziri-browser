@@ -715,4 +715,24 @@
     <string name="delete_all_saved_pages">تمام محفوظ شدہ صفحات حذف کریں؟</string>
     <string name="open_saved_copy">محفوظ کردہ کاپی کھولیں</string>
     <string name="open_original_page">اصل صفحہ کھولیں</string>
+    <string name="selected_count">%1$d منتخب</string>
+    <string name="new_folder">نیا فولڈر</string>
+    <string name="folder_name">فولڈر کا نام</string>
+    <string name="create">بنائیں</string>
+    <string name="move">منتقل کریں</string>
+    <string name="move_here">یہاں منتقل کریں</string>
+    <string name="copy_here">یہاں کاپی کریں</string>
+    <string name="oldest_first">پرانی پہلے</string>
+    <string name="smallest_first">چھوٹی پہلے</string>
+    <string name="any_time">کسی بھی وقت</string>
+    <string name="today">آج</string>
+    <string name="last_7_days">پچھلے 7 دن</string>
+    <string name="last_30_days">پچھلے 30 دن</string>
+    <string name="any_size">کوئی بھی سائز</string>
+    <string name="size_over">%1$s سے زیادہ</string>
+    <string name="delete_items">%1$d آئٹمز حذف کریں؟</string>
+    <string name="delete_items_body">یہ آپ کے آلے سے حذف ہو جائیں گے۔</string>
+    <string name="moved_items">%1$d آئٹمز منتقل ہو گئے</string>
+    <string name="copied_items">%1$d آئٹمز کاپی ہو گئے</string>
+    <string name="couldnt_finish_some">کچھ آئٹمز مکمل نہیں ہو سکے</string>
 </resources>

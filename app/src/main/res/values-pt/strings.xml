@@ -718,4 +718,24 @@
     <string name="delete_all_saved_pages">Excluir todas as páginas salvas?</string>
     <string name="open_saved_copy">Abrir cópia salva</string>
     <string name="open_original_page">Abrir página original</string>
+    <string name="selected_count">%1$d selecionados</string>
+    <string name="new_folder">Nova pasta</string>
+    <string name="folder_name">Nome da pasta</string>
+    <string name="create">Criar</string>
+    <string name="move">Mover</string>
+    <string name="move_here">Mover para aqui</string>
+    <string name="copy_here">Copiar para aqui</string>
+    <string name="oldest_first">Mais antigos primeiro</string>
+    <string name="smallest_first">Menores primeiro</string>
+    <string name="any_time">Qualquer data</string>
+    <string name="today">Hoje</string>
+    <string name="last_7_days">Últimos 7 dias</string>
+    <string name="last_30_days">Últimos 30 dias</string>
+    <string name="any_size">Qualquer tamanho</string>
+    <string name="size_over">Acima de %1$s</string>
+    <string name="delete_items">Excluir %1$d itens?</string>
+    <string name="delete_items_body">Eles serão excluídos do seu dispositivo.</string>
+    <string name="moved_items">%1$d itens movidos</string>
+    <string name="copied_items">%1$d itens copiados</string>
+    <string name="couldnt_finish_some">Não foi possível concluir alguns itens</string>
 </resources>

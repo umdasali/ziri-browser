@@ -718,4 +718,24 @@
     <string name="delete_all_saved_pages">Eliminare tutte le pagine salvate?</string>
     <string name="open_saved_copy">Apri copia salvata</string>
     <string name="open_original_page">Apri la pagina originale</string>
+    <string name="selected_count">%1$d selezionati</string>
+    <string name="new_folder">Nuova cartella</string>
+    <string name="folder_name">Nome cartella</string>
+    <string name="create">Crea</string>
+    <string name="move">Sposta</string>
+    <string name="move_here">Sposta qui</string>
+    <string name="copy_here">Copia qui</string>
+    <string name="oldest_first">Meno recenti prima</string>
+    <string name="smallest_first">Più piccoli prima</string>
+    <string name="any_time">Qualsiasi data</string>
+    <string name="today">Oggi</string>
+    <string name="last_7_days">Ultimi 7 giorni</string>
+    <string name="last_30_days">Ultimi 30 giorni</string>
+    <string name="any_size">Qualsiasi dimensione</string>
+    <string name="size_over">Oltre %1$s</string>
+    <string name="delete_items">Eliminare %1$d elementi?</string>
+    <string name="delete_items_body">Verranno eliminati dal dispositivo.</string>
+    <string name="moved_items">%1$d elementi spostati</string>
+    <string name="copied_items">%1$d elementi copiati</string>
+    <string name="couldnt_finish_some">Impossibile completare alcuni elementi</string>
 </resources>

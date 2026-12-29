@@ -721,4 +721,24 @@
     <string name="delete_all_saved_pages">Удалить все сохранённые страницы?</string>
     <string name="open_saved_copy">Открыть сохранённую копию</string>
     <string name="open_original_page">Открыть оригинальную страницу</string>
+    <string name="selected_count">Выбрано: %1$d</string>
+    <string name="new_folder">Новая папка</string>
+    <string name="folder_name">Название папки</string>
+    <string name="create">Создать</string>
+    <string name="move">Переместить</string>
+    <string name="move_here">Переместить сюда</string>
+    <string name="copy_here">Копировать сюда</string>
+    <string name="oldest_first">Сначала старые</string>
+    <string name="smallest_first">Сначала маленькие</string>
+    <string name="any_time">За всё время</string>
+    <string name="today">Сегодня</string>
+    <string name="last_7_days">Последние 7 дней</string>
+    <string name="last_30_days">Последние 30 дней</string>
+    <string name="any_size">Любой размер</string>
+    <string name="size_over">Больше %1$s</string>
+    <string name="delete_items">Удалить элементы (%1$d)?</string>
+    <string name="delete_items_body">Они будут удалены с вашего устройства.</string>
+    <string name="moved_items">Перемещено элементов: %1$d</string>
+    <string name="copied_items">Скопировано элементов: %1$d</string>
+    <string name="couldnt_finish_some">Не удалось обработать некоторые элементы</string>
 </resources>

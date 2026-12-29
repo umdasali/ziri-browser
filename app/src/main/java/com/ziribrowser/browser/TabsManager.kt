@@ -251,6 +251,13 @@ class TabsManager(
 
     private fun load(wv: WebView, url: String) { if (wv !in torUnsafe) wv.loadUrl(url, privacyHeaders()) }
 
+    /**
+     * Starts a load from inside a WebView callback (shouldOverrideUrlLoading, onReceivedError). Loading right there re-enters
+     * Chromium's navigation code while it is still working on the request that called us, which crashed the app (SIGTRAP inside
+     * WebView) on link taps. The load is queued instead and starts once the callback has returned.
+     */
+    private fun loadSoon(wv: WebView, url: String) { wv.post { load(wv, url) } }
+
     // ---- immersive browsing: bars hide when scrolling down and return when scrolling up ----------------
     private val scrollTracker = ChromeScrollTracker()
     private val _chromeHidden = MutableStateFlow(false)
@@ -642,7 +649,7 @@ class TabsManager(
     /** In HTTPS-only mode, stops a plain-http page and asks first. Returns true if the page was held back. */
     private fun gateInsecure(id: String, url: String): Boolean {
         if (!HttpsPolicy.holdsBack(url, httpsOnly, httpFallbackHosts)) return false
-        webViews[id]?.stopLoading()
+        webViews[id]?.let { wv -> wv.post { wv.stopLoading() } } // often called from inside a WebView callback: stop once it has returned
         update(id) { it.copy(url = url, loading = false, error = null, insecure = InsecurePrompt(UrlUtils.rawHost(url), url)) } // show the http address, so the lock says "not secure"
         return true
     }
@@ -1172,11 +1179,11 @@ class TabsManager(
                 // Rewriting re-issues the request as a GET, which would drop a form's POST body, so only plain GETs are rewritten.
                 val isGet = request.method.equals("GET", ignoreCase = true)
                 val upgraded = if (isGet) maybeUpgrade(id, u) else u
-                if (upgraded != u) { load(view, upgraded); return true }
+                if (upgraded != u) { loadSoon(view, upgraded); return true }
                 if (gateInsecure(id, u)) return true
                 if (isGet && privacy.stripTrackingParams) {
                     val cleaned = com.ziribrowser.privacy.TrackingParams.clean(u)
-                    if (cleaned != u) { load(view, cleaned); return true }
+                    if (cleaned != u) { loadSoon(view, cleaned); return true }
                 }
             }
             return false
@@ -1195,7 +1202,7 @@ class TabsManager(
                 if (gateInsecure(id, tried.first)) return
                 httpFallbackHosts += host
                 update(id) { it.copy(url = tried.first, notice = ziriString(R.string.no_https_notice, host)) }
-                load(view, tried.first)
+                loadSoon(view, tried.first)
             } else {
                 update(id) { it.copy(loading = false, error = ziriString(R.string.this_page_couldn_t_load, error.description)) }
             }

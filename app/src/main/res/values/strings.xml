@@ -716,4 +716,24 @@
     <string name="delete_all_saved_pages">Delete all saved pages?</string>
     <string name="open_saved_copy">Open saved copy</string>
     <string name="open_original_page">Open original page</string>
+    <string name="selected_count">%1$d selected</string>
+    <string name="new_folder">New folder</string>
+    <string name="folder_name">Folder name</string>
+    <string name="create">Create</string>
+    <string name="move">Move</string>
+    <string name="move_here">Move here</string>
+    <string name="copy_here">Copy here</string>
+    <string name="oldest_first">Oldest first</string>
+    <string name="smallest_first">Smallest first</string>
+    <string name="any_time">Any time</string>
+    <string name="today">Today</string>
+    <string name="last_7_days">Last 7 days</string>
+    <string name="last_30_days">Last 30 days</string>
+    <string name="any_size">Any size</string>
+    <string name="size_over">Over %1$s</string>
+    <string name="delete_items">Delete %1$d items?</string>
+    <string name="delete_items_body">They will be deleted from your device.</string>
+    <string name="moved_items">Moved %1$d items</string>
+    <string name="copied_items">Copied %1$d items</string>
+    <string name="couldnt_finish_some">Couldn\'t finish some items</string>
 </resources>

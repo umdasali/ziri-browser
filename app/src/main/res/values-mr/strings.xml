@@ -715,4 +715,24 @@
     <string name="delete_all_saved_pages">सर्व जतन केलेली पृष्ठे हटवायची?</string>
     <string name="open_saved_copy">जतन केलेली प्रत उघडा</string>
     <string name="open_original_page">मूळ पृष्ठ उघडा</string>
+    <string name="selected_count">%1$d निवडले</string>
+    <string name="new_folder">नवीन फोल्डर</string>
+    <string name="folder_name">फोल्डरचे नाव</string>
+    <string name="create">तयार करा</string>
+    <string name="move">हलवा</string>
+    <string name="move_here">येथे हलवा</string>
+    <string name="copy_here">येथे कॉपी करा</string>
+    <string name="oldest_first">जुने आधी</string>
+    <string name="smallest_first">लहान आधी</string>
+    <string name="any_time">कधीही</string>
+    <string name="today">आज</string>
+    <string name="last_7_days">गेले 7 दिवस</string>
+    <string name="last_30_days">गेले 30 दिवस</string>
+    <string name="any_size">कोणताही आकार</string>
+    <string name="size_over">%1$s पेक्षा जास्त</string>
+    <string name="delete_items">%1$d आयटम हटवायचे?</string>
+    <string name="delete_items_body">हे तुमच्या डिव्हाइसवरून हटवले जातील.</string>
+    <string name="moved_items">%1$d आयटम हलवले</string>
+    <string name="copied_items">%1$d आयटम कॉपी केले</string>
+    <string name="couldnt_finish_some">काही आयटम पूर्ण करता आले नाहीत</string>
 </resources>

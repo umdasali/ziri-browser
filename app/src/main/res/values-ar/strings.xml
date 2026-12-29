@@ -728,4 +728,24 @@
     <string name="delete_all_saved_pages">حذف كل الصفحات المحفوظة؟</string>
     <string name="open_saved_copy">فتح النسخة المحفوظة</string>
     <string name="open_original_page">فتح الصفحة الأصلية</string>
+    <string name="selected_count">تم تحديد %1$d</string>
+    <string name="new_folder">مجلد جديد</string>
+    <string name="folder_name">اسم المجلد</string>
+    <string name="create">إنشاء</string>
+    <string name="move">نقل</string>
+    <string name="move_here">انقل إلى هنا</string>
+    <string name="copy_here">انسخ إلى هنا</string>
+    <string name="oldest_first">الأقدم أولاً</string>
+    <string name="smallest_first">الأصغر أولاً</string>
+    <string name="any_time">أي وقت</string>
+    <string name="today">اليوم</string>
+    <string name="last_7_days">آخر 7 أيام</string>
+    <string name="last_30_days">آخر 30 يومًا</string>
+    <string name="any_size">أي حجم</string>
+    <string name="size_over">أكبر من %1$s</string>
+    <string name="delete_items">حذف %1$d عنصر؟</string>
+    <string name="delete_items_body">سيتم حذفها من جهازك.</string>
+    <string name="moved_items">تم نقل %1$d عنصر</string>
+    <string name="copied_items">تم نسخ %1$d عنصر</string>
+    <string name="couldnt_finish_some">تعذّر إكمال بعض العناصر</string>
 </resources>

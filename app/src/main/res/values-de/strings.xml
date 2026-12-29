@@ -715,4 +715,24 @@
     <string name="delete_all_saved_pages">Alle gespeicherten Seiten löschen?</string>
     <string name="open_saved_copy">Gespeicherte Kopie öffnen</string>
     <string name="open_original_page">Originalseite öffnen</string>
+    <string name="selected_count">%1$d ausgewählt</string>
+    <string name="new_folder">Neuer Ordner</string>
+    <string name="folder_name">Ordnername</string>
+    <string name="create">Erstellen</string>
+    <string name="move">Verschieben</string>
+    <string name="move_here">Hierher verschieben</string>
+    <string name="copy_here">Hierher kopieren</string>
+    <string name="oldest_first">Älteste zuerst</string>
+    <string name="smallest_first">Kleinste zuerst</string>
+    <string name="any_time">Beliebiger Zeitraum</string>
+    <string name="today">Heute</string>
+    <string name="last_7_days">Letzte 7 Tage</string>
+    <string name="last_30_days">Letzte 30 Tage</string>
+    <string name="any_size">Beliebige Größe</string>
+    <string name="size_over">Über %1$s</string>
+    <string name="delete_items">%1$d Elemente löschen?</string>
+    <string name="delete_items_body">Sie werden von Ihrem Gerät gelöscht.</string>
+    <string name="moved_items">%1$d Elemente verschoben</string>
+    <string name="copied_items">%1$d Elemente kopiert</string>
+    <string name="couldnt_finish_some">Einige Elemente konnten nicht abgeschlossen werden</string>
 </resources>
