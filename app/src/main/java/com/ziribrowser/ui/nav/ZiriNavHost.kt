@@ -131,7 +131,7 @@ fun ZiriNavHost(container: AppContainer) {
     val darkInk = needsDarkInk && darkAlt != null && wallpaperActive && route != "browser" && !route.orEmpty().startsWith("viewer") && !route.orEmpty().startsWith("play")
     androidx.compose.runtime.SideEffect { container.darkInk.value = darkInk }
     MaterialTheme(colorScheme = if (darkInk) darkAlt!! else MaterialTheme.colorScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
-    GlassBackground(wallpaper = wallpaper, photo = photo, wallpaperActive = wallpaperActive) {
+    GlassBackground(wallpaper = wallpaper, photo = photo, wallpaperActive = wallpaperActive, ambient = route != "browser" && !route.orEmpty().startsWith("viewer") && !route.orEmpty().startsWith("play")) {
         Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground, modifier = Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().onSizeChanged { screenHeight = with(density) { it.height.toDp() } }) {
                 // Screens draw behind the floating bar; the bar blurs whatever scrolls under it.

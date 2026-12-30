@@ -57,6 +57,8 @@ fun GlassBackground(
     photo: androidx.compose.ui.graphics.ImageBitmap? = null,
     /** False on screens where the user chose not to show the wallpaper (Settings → Wallpaper → Home only). */
     wallpaperActive: Boolean = false,
+    /** Dark theme only: soft blurred accent glows behind the screen (the home page), with panels turned into frosted glass over them. */
+    ambient: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -80,10 +82,28 @@ fun GlassBackground(
                 blob(scheme.primary.copy(alpha = 0.16f * strength), 0.0f, 1.0f, 0.85f)
             },
         )
+        // Dark theme: big soft glows of the accent (a mesh-gradient look) that panels turn into frosted glass; hidden under a wallpaper.
+        val glow by androidx.compose.animation.core.animateFloatAsState(
+            if (!light && ambient && show < 0.01f) 1f else 0f, androidx.compose.animation.core.tween(450), label = "ambientGlow",
+        )
+        if (glow > 0.01f) Box(
+            Modifier.fillMaxSize().graphicsLayer { alpha = glow }.drawBehind {
+                fun blob(color: Color, cx: Float, cy: Float, radius: Float) = drawCircle(
+                    brush = Brush.radialGradient(listOf(color, Color.Transparent), center = Offset(size.width * cx, size.height * cy), radius = size.width * radius),
+                    radius = size.width * radius, center = Offset(size.width * cx, size.height * cy),
+                )
+                blob(scheme.primary.copy(alpha = 0.34f), 0.05f, 0.06f, 0.95f)
+                blob(scheme.tertiary.copy(alpha = 0.26f), 1.05f, 0.42f, 0.85f)
+                blob(scheme.primary.copy(alpha = 0.22f), 0.0f, 0.98f, 0.9f)
+            },
+        )
         WallpaperLayers(wallpaper, photo, show)
-        content()
+        CompositionLocalProvider(LocalAmbientGlow provides (glow > 0.5f)) { content() }
     }
 }
+
+/** True while the dark home page's ambient glow is showing: panels are then translucent frosted glass. */
+val LocalAmbientGlow = compositionLocalOf { false }
 
 
 /** The wallpaper picture with the readability blend over it, fading in with [show] (0..1). */
@@ -141,12 +161,13 @@ fun GlassSurface(
         val wall = LocalWallpaperShowing.current
         val card = if (strong) scheme.surfaceContainerHigh else scheme.surfaceContainer
         val line = if (highlight) scheme.primary else Color.Transparent
+        val frosted = LocalAmbientGlow.current && haze == null // the floating bar (which passes haze) stays solid so scrolled text never shows through it
         Box(
             modifier
                 .clip(shape)
-                .background(card.copy(alpha = if (wall) 0.94f else 1f))
+                .background(card.copy(alpha = if (frosted) (if (strong) 0.66f else 0.52f) else if (wall) 0.94f else 1f))
                 .then(if (tint.isSpecified) Modifier.background(tint) else Modifier)
-                .then(if (highlight) Modifier.border(2.dp, line, shape) else Modifier)
+                .then(if (highlight) Modifier.border(2.dp, line, shape) else if (frosted) Modifier.border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.04f))), shape) else Modifier)
                 .then(
                     if (onLongClick != null) Modifier.combinedClickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick ?: {}, onLongClick = onLongClick)
                     else if (onClick != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick) else Modifier,

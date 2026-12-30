@@ -3,6 +3,11 @@ package com.ziribrowser.ui.theme
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -34,7 +40,48 @@ fun isDark(mode: ThemeMode): Boolean = when (mode) {
 }
 
 /** Accent colour as it appears in the given mode (used for the colour swatches in Settings). */
-fun ThemeColor.seed(dark: Boolean): Color = Color(if (dark) this.dark else this.light)
+fun ThemeColor.seed(dark: Boolean): Color = if (dark) darkAccent(Color(this.light)) else Color(this.light)
+
+// ---- OKLCH helpers: every accent gets the same perceptual lightness on dark surfaces, so yellow and blue look equally bright. ----
+private fun lin(c: Float): Double = c.toDouble().let { if (it <= 0.04045) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+private fun gam(x: Double): Float = (if (x <= 0.0031308) 12.92 * x else 1.055 * Math.pow(x, 1 / 2.4) - 0.055).coerceIn(0.0, 1.0).toFloat()
+
+/** Lightness, chroma and hue (degrees) of an sRGB colour in OKLCH. */
+private fun oklch(c: Color): Triple<Double, Double, Double> {
+    val r = lin(c.red); val g = lin(c.green); val b = lin(c.blue)
+    val l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+    val m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+    val sx = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+    val L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * sx
+    val a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * sx
+    val bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * sx
+    return Triple(L, Math.hypot(a, bb), Math.toDegrees(Math.atan2(bb, a)))
+}
+
+/** sRGB for an OKLCH colour, or null when it falls outside the sRGB gamut. */
+private fun fromOklch(L: Double, C: Double, hDeg: Double): Color? {
+    val a = C * Math.cos(Math.toRadians(hDeg)); val b = C * Math.sin(Math.toRadians(hDeg))
+    val l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3.0)
+    val m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3.0)
+    val s = Math.pow(L - 0.0894841775 * a - 1.2914855480 * b, 3.0)
+    val r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s
+    val g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s
+    val bl = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
+    val eps = 0.0005
+    if (r < -eps || r > 1 + eps || g < -eps || g > 1 + eps || bl < -eps || bl > 1 + eps) return null
+    return Color(gam(r), gam(g), gam(bl))
+}
+
+/** The accent as used on dark surfaces: the brand's hue at a fixed lightness (76%) with chroma capped at 0.14 (and pulled in to stay in gamut). */
+private fun darkAccent(light: Color): Color {
+    val (_, c0, h) = oklch(light)
+    var c = minOf(0.14, c0)
+    while (c > 0.0) { fromOklch(0.76, c, h)?.let { return it }; c -= 0.005 }
+    return fromOklch(0.76, 0.0, h) ?: Color(0xFFBBBBBB)
+}
+
+/** Text on a dark-theme accent fill: dark on light accents, white on deep ones (switches at 72% lightness). */
+private fun onDarkAccent(accent: Color): Color = if (oklch(accent).first > 0.72) Color(0xFF111111) else Color.White
 
 private val White = Color.White
 private val Black = Color.Black
@@ -77,34 +124,37 @@ private fun buildScheme(accent: Color, dark: Boolean, amoled: Boolean = false): 
             error = Color(0xFFDC2626),
         )
     } else {
-        // AMOLED: true black behind everything; cards still lift off it through their accent tint.
-        val base = if (amoled) Black else Color(0xFF121212)
-        val bg = if (amoled) Black else lerp(base, accent, 0.01f)
-        val card = Color(0xFF1C1C1E) // neutral charcoal cards, like the reference designs
+        // Neutral elevation ladder (no hue), with the accent only on fills, text and icons that carry it.
+        val bg = if (amoled) Black else Color(0xFF111113)
+        val s1 = Color(0xFF18181B)   // cards
+        val s2 = Color(0xFF222226)   // raised / modal
+        val s3 = Color(0xFF2A2A2E)   // highest
+        val textPrimary = Color(0xFFF4F4F6)
+        val textSecondary = Color(0xFFA1A1AA)
         darkColorScheme(
             primary = accent,
-            onPrimary = onColor(accent),
-            primaryContainer = lerp(base, accent, 0.28f),
-            onPrimaryContainer = lerp(accent, White, 0.65f),
-            secondary = lerp(accent, Color(0xFFCBD5E1), 0.45f),
-            onSecondary = Color(0xFF16181D),
-            secondaryContainer = lerp(base, accent, 0.26f),
-            onSecondaryContainer = lerp(accent, White, 0.7f),
+            onPrimary = onDarkAccent(accent),
+            primaryContainer = lerp(s1, accent, 0.15f),          // translucent tint: brand at 15% over the card
+            onPrimaryContainer = accent,
+            secondary = lerp(accent, textSecondary, 0.45f),
+            onSecondary = Color(0xFF111111),
+            secondaryContainer = lerp(s1, accent, 0.12f),
+            onSecondaryContainer = accent,
             tertiary = lerp(accent, Color(0xFFA78BFA), 0.5f),
             background = bg,
-            onBackground = Color(0xFFEDEEF2),
+            onBackground = textPrimary,
             surface = bg,
-            onSurface = Color(0xFFEDEEF2),
-            surfaceVariant = lerp(base, accent, 0.10f),
-            onSurfaceVariant = Color(0xFFA7ADBA),
-            surfaceTint = accent,
-            surfaceContainerLowest = lerp(base, Black, 0.4f),
-            surfaceContainerLow = lerp(card, accent, 0.01f),
-            surfaceContainer = lerp(card, accent, 0.02f),
-            surfaceContainerHigh = lerp(Color(0xFF242426), accent, 0.02f),
-            surfaceContainerHighest = lerp(Color(0xFF2C2C2F), accent, 0.03f),
-            outline = Color(0xFF6B7280),
-            outlineVariant = lerp(Color(0xFF2A2E37), accent, 0.15f),
+            onSurface = textPrimary,
+            surfaceVariant = s2,
+            onSurfaceVariant = textSecondary,
+            surfaceTint = textPrimary,
+            surfaceContainerLowest = if (amoled) Black else Color(0xFF101012),
+            surfaceContainerLow = s1,
+            surfaceContainer = s1,
+            surfaceContainerHigh = s2,
+            surfaceContainerHighest = s3,
+            outline = Color(0xFF52525B),
+            outlineVariant = lerp(bg, White, 0.08f),             // hairline: white at 8%
             error = Color(0xFFF87171),
         )
     }
@@ -130,26 +180,6 @@ private fun typography(font: FontFamily): Typography {
     )
 }
 
-/** Cross-fades every colour when the mode or accent changes, so switching themes feels smooth. */
-@Composable
-private fun ColorScheme.animated(): ColorScheme {
-    @Composable fun a(c: Color) = animateColorAsState(c, tween(450), label = "themeColor").value
-    return copy(
-        primary = a(primary), onPrimary = a(onPrimary),
-        primaryContainer = a(primaryContainer), onPrimaryContainer = a(onPrimaryContainer),
-        secondary = a(secondary), secondaryContainer = a(secondaryContainer), onSecondaryContainer = a(onSecondaryContainer),
-        tertiary = a(tertiary),
-        background = a(background), onBackground = a(onBackground),
-        surface = a(surface), onSurface = a(onSurface),
-        surfaceVariant = a(surfaceVariant), onSurfaceVariant = a(onSurfaceVariant),
-        surfaceTint = a(surfaceTint),
-        surfaceContainerLowest = a(surfaceContainerLowest), surfaceContainerLow = a(surfaceContainerLow),
-        surfaceContainer = a(surfaceContainer), surfaceContainerHigh = a(surfaceContainerHigh),
-        surfaceContainerHighest = a(surfaceContainerHighest),
-        outline = a(outline), outlineVariant = a(outlineVariant),
-    )
-}
-
 private val ZiriShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
@@ -171,12 +201,60 @@ fun ZiriTheme(
     content: @Composable () -> Unit,
 ) {
     val dark = isDark(mode)
-    val scheme = buildScheme(color.seed(dark), dark, amoled).animated()
+    val scheme = buildScheme(color.seed(dark), dark, amoled)
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * textSize.scale)) {
         val alt = if (dark) null else androidx.compose.runtime.remember(color, amoled) { buildScheme(color.seed(true), true, amoled) }
         CompositionLocalProvider(LocalDarkAlternative provides alt) {
-            MaterialTheme(colorScheme = scheme, typography = typography(font.fontFamily()), shapes = ZiriShapes, content = content)
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                MaterialTheme(colorScheme = scheme, typography = typography(font.fontFamily()), shapes = ZiriShapes, content = content)
+                ThemeFadeOverlay(Triple(dark, color, amoled))
+            }
         }
     }
+}
+
+
+/**
+ * Smooth theme switching. Animating ~25 colours made the whole screen recompose on every frame (laggy, and panels changed shape
+ * halfway). Instead the new theme is applied at once and a picture of the old screen is faded out on top of it: one cheap alpha
+ * animation, and it works the same for every screen.
+ */
+object ThemeFade {
+    var shot by androidx.compose.runtime.mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+
+    /** Takes a picture of the current screen, then runs [change] (which switches the theme). Falls back to a plain switch if no picture can be taken. */
+    suspend fun around(activity: android.app.Activity?, change: suspend () -> Unit) {
+        shot = activity?.let { grab(it) }
+        change()
+    }
+
+    private suspend fun grab(activity: android.app.Activity): androidx.compose.ui.graphics.ImageBitmap? =
+        kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+            val window = activity.window
+            val v = window.decorView
+            if (v.width <= 0 || v.height <= 0) { cont.resumeWith(Result.success(null)); return@suspendCancellableCoroutine }
+            val bmp = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888)
+            try {
+                android.view.PixelCopy.request(window, bmp, { r ->
+                    cont.resumeWith(Result.success(if (r == android.view.PixelCopy.SUCCESS) bmp.asImageBitmap() else null))
+                }, android.os.Handler(android.os.Looper.getMainLooper()))
+            } catch (_: Throwable) { cont.resumeWith(Result.success(null)) }
+        }
+}
+
+/** Shows the picture taken by [ThemeFade] and fades it away once the theme [key] has changed. */
+@Composable
+private fun ThemeFadeOverlay(key: Any) {
+    val shot = ThemeFade.shot ?: return
+    val firstKey = androidx.compose.runtime.remember(shot) { key }
+    val alpha = androidx.compose.runtime.remember(shot) { androidx.compose.animation.core.Animatable(1f) }
+    androidx.compose.runtime.LaunchedEffect(shot, key) {
+        if (key != firstKey) { alpha.animateTo(0f, tween(420)); ThemeFade.shot = null }
+        else { kotlinx.coroutines.delay(1500); ThemeFade.shot = null } // the theme didn't change after all
+    }
+    androidx.compose.foundation.Image(
+        shot, null, Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha.value },
+        contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+    )
 }
