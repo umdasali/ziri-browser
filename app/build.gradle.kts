@@ -17,8 +17,8 @@ android {
         // 29+ so downloads use scoped storage (MediaStore) instead of legacy storage permissions.
         minSdk = 29
         targetSdk = 36
-        versionCode = 27
-        versionName = "1.0.12"
+        versionCode = 28
+        versionName = "1.0.13"
     }
 
     // Release signing: put the details in keystore.properties (kept out of git, see keystore.properties.example).
