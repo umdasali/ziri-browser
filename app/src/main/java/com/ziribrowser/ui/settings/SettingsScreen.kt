@@ -162,7 +162,7 @@ fun SettingsScreen(container: AppContainer, onNavigate: (String) -> Unit) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         ThemeMode.entries.forEach { m ->
-                            ModeTile(m, m == mode, color.seed(dark), Modifier.weight(1f)) { scope.launch { com.ziribrowser.ui.theme.ThemeFade.around(context.findActivity()) { s.setThemeMode(m) } } }
+                            ModeTile(m, m == mode, color.seed(dark), Modifier.weight(1f)) { scope.launch { s.setThemeMode(m) } }
                         }
                     }
                     androidx.compose.foundation.layout.FlowRow(
@@ -171,12 +171,12 @@ fun SettingsScreen(container: AppContainer, onNavigate: (String) -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         ThemeColor.entries.forEach { c ->
-                            ColorDot(c.seed(dark), c.label, c == color) { scope.launch { com.ziribrowser.ui.theme.ThemeFade.around(context.findActivity()) { s.setThemeColor(c) } } }
+                            ColorDot(c.seed(dark), c.label, c == color) { scope.launch { s.setThemeColor(c) } }
                         }
                     }
                 }
                 RowDivider()
-                ToggleRow(stringResource(R.string.pure_black), stringResource(R.string.pure_black_desc), amoled, androidx.compose.material.icons.Icons.Rounded.DarkMode) { scope.launch { com.ziribrowser.ui.theme.ThemeFade.around(context.findActivity()) { s.setAmoled(it) } } }
+                ToggleRow(stringResource(R.string.pure_black), stringResource(R.string.pure_black_desc), amoled, androidx.compose.material.icons.Icons.Rounded.DarkMode) { scope.launch { s.setAmoled(it) } }
                 RowDivider()
                 ToggleRow(stringResource(R.string.dark_web_pages), stringResource(R.string.dark_web_pages_desc), darkWeb, Icons.Rounded.Language) { scope.launch { s.setDarkWeb(it) } }
             }
@@ -342,11 +342,4 @@ private fun LanguageRow(name: String, selected: Boolean, onClick: () -> Unit) {
         androidx.compose.material3.RadioButton(selected, onClick = null)
         Text(name, modifier = androidx.compose.ui.Modifier.padding(start = 16.dp))
     }
-}
-
-
-private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
-    is android.app.Activity -> this
-    is android.content.ContextWrapper -> baseContext.findActivity()
-    else -> null
 }

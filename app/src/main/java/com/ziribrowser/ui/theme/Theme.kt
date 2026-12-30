@@ -1,13 +1,6 @@
 package com.ziribrowser.ui.theme
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -19,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -206,55 +198,8 @@ fun ZiriTheme(
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * textSize.scale)) {
         val alt = if (dark) null else androidx.compose.runtime.remember(color, amoled) { buildScheme(color.seed(true), true, amoled) }
         CompositionLocalProvider(LocalDarkAlternative provides alt) {
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-                MaterialTheme(colorScheme = scheme, typography = typography(font.fontFamily()), shapes = ZiriShapes, content = content)
-                ThemeFadeOverlay(Triple(dark, color, amoled))
-            }
+            MaterialTheme(colorScheme = scheme, typography = typography(font.fontFamily()), shapes = ZiriShapes, content = content)
         }
     }
 }
 
-
-/**
- * Smooth theme switching. Animating ~25 colours made the whole screen recompose on every frame (laggy, and panels changed shape
- * halfway). Instead the new theme is applied at once and a picture of the old screen is faded out on top of it: one cheap alpha
- * animation, and it works the same for every screen.
- */
-object ThemeFade {
-    var shot by androidx.compose.runtime.mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
-
-    /** Takes a picture of the current screen, then runs [change] (which switches the theme). Falls back to a plain switch if no picture can be taken. */
-    suspend fun around(activity: android.app.Activity?, change: suspend () -> Unit) {
-        shot = activity?.let { grab(it) }
-        change()
-    }
-
-    private suspend fun grab(activity: android.app.Activity): androidx.compose.ui.graphics.ImageBitmap? =
-        kotlinx.coroutines.suspendCancellableCoroutine { cont ->
-            val window = activity.window
-            val v = window.decorView
-            if (v.width <= 0 || v.height <= 0) { cont.resumeWith(Result.success(null)); return@suspendCancellableCoroutine }
-            val bmp = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888)
-            try {
-                android.view.PixelCopy.request(window, bmp, { r ->
-                    cont.resumeWith(Result.success(if (r == android.view.PixelCopy.SUCCESS) bmp.asImageBitmap() else null))
-                }, android.os.Handler(android.os.Looper.getMainLooper()))
-            } catch (_: Throwable) { cont.resumeWith(Result.success(null)) }
-        }
-}
-
-/** Shows the picture taken by [ThemeFade] and fades it away once the theme [key] has changed. */
-@Composable
-private fun ThemeFadeOverlay(key: Any) {
-    val shot = ThemeFade.shot ?: return
-    val firstKey = androidx.compose.runtime.remember(shot) { key }
-    val alpha = androidx.compose.runtime.remember(shot) { androidx.compose.animation.core.Animatable(1f) }
-    androidx.compose.runtime.LaunchedEffect(shot, key) {
-        if (key != firstKey) { alpha.animateTo(0f, tween(420)); ThemeFade.shot = null }
-        else { kotlinx.coroutines.delay(1500); ThemeFade.shot = null } // the theme didn't change after all
-    }
-    androidx.compose.foundation.Image(
-        shot, null, Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha.value },
-        contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-    )
-}
